@@ -1,5 +1,5 @@
 {
-  "name": "tweakcc-fixed",
+  "name": "tweakcc-face",
   "version": "2.9.41",
   "supportedClaudeCode": "2.1.334",
   "type": "module",
@@ -7,7 +7,7 @@
   "main": "dist/lib/index.mjs",
   "types": "dist/lib/index.d.mts",
   "bin": {
-    "tweakcc-fixed": "./dist/index.mjs"
+    "tweakcc-face": "./dist/index.mjs"
   },
   "exports": {
     ".": {

@@ -1,3 +1,4 @@
+import { createInterface } from 'node:readline/promises';
 import { render } from 'ink';
 import { Command } from 'commander';
 import chalk from 'chalk';
@@ -56,6 +57,18 @@ import {
 } from './installationBackup';
 import { clearAllAppliedHashes } from './systemPromptHashIndex';
 import {
+  applyFaceTheme,
+  COPILOT_STATUSLINE,
+  FACE_CHOICES,
+  FACE_PATCH_IDS,
+  parseFaceArg,
+  readFaceState,
+  withFace,
+  writeFaceState,
+  FACE_STATE_FILE,
+} from './faces';
+import { FaceId } from './types';
+import {
   formatPreflightFinding,
   loadShadowDeclarations,
   runSystemPromptPreflight,
@@ -70,8 +83,8 @@ import {
 // =============================================================================
 
 /**
- * Detects how the user invoked tweakcc-fixed to show the correct --apply command.
- * Handles: tweakcc-fixed, npx tweakcc-fixed, pnpm dlx tweakcc-fixed, etc.
+ * Detects how the user invoked tweakcc-face to show the correct --apply command.
+ * Handles: tweakcc-face, npx tweakcc-face, pnpm dlx tweakcc-face, etc.
  */
 function getInvocationCommand(): string {
   const args = process.argv;
@@ -82,20 +95,20 @@ function getInvocationCommand(): string {
 
   // Check for package manager dlx/npx patterns in the path
   if (scriptPath.includes('npx') || scriptPath.includes('.npm/_npx')) {
-    return 'npx tweakcc-fixed';
+    return 'npx tweakcc-face';
   }
   if (scriptPath.includes('pnpm') || scriptPath.includes('.pnpm')) {
-    return 'pnpm dlx tweakcc-fixed';
+    return 'pnpm dlx tweakcc-face';
   }
   if (scriptPath.includes('yarn')) {
-    return 'yarn dlx tweakcc-fixed';
+    return 'yarn dlx tweakcc-face';
   }
   if (scriptPath.includes('bun')) {
-    return 'bunx tweakcc-fixed';
+    return 'bunx tweakcc-face';
   }
 
   // Default to the bare bin name (globally installed or via PATH)
-  return 'tweakcc-fixed';
+  return 'tweakcc-face';
 }
 
 // =============================================================================
@@ -208,7 +221,7 @@ function printModelFacingNotice(results: PatchResult[]): void {
 const main = async () => {
   const program = new Command();
   program
-    .name('tweakcc-fixed')
+    .name('tweakcc-face')
     .description(
       'Maintained fork of tweakcc — customize and patch your installed Claude Code (system-prompt overrides, themes, thinking verbs and more).'
     )
@@ -246,6 +259,10 @@ const main = async () => {
     .option(
       '--config-url <url>',
       'fetch configuration from a URL instead of local config.json'
+    )
+    .option(
+      '--face [name]',
+      'tweakcc-face: choose the look of Claude Code (copilot | original); asks when no name is given'
     )
     .action(async () => {
       // This action handles the default case (no subcommand).
@@ -337,6 +354,20 @@ const main = async () => {
           process.exit(1);
         }
         console.log(version);
+        return;
+      }
+
+      // Handle --face (tweakcc-face): visual-only patches plus a CC theme
+      if (options.face !== undefined) {
+        if (options.apply || options.restore || options.revert) {
+          console.error(
+            chalk.red(
+              'Error: --face cannot be combined with --apply or --restore.'
+            )
+          );
+          process.exit(1);
+        }
+        await handleFaceMode(options.face as string | true);
         return;
       }
 
@@ -744,6 +775,148 @@ async function handleValidateSystemPrompts(
     )
   );
   process.exit(1);
+}
+
+/**
+ * Asks which face to use. Numbered choices, read from the terminal.
+ */
+async function chooseFace(): Promise<FaceId> {
+  if (!process.stdin.isTTY) {
+    console.error(
+      chalk.red(
+        'Error: no terminal to ask in. Name the face: --face copilot or --face original'
+      )
+    );
+    process.exit(1);
+  }
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    console.log('Which face should Claude Code have?');
+    FACE_CHOICES.forEach((c, i) => console.log(`  ${i + 1}) ${c.label}`));
+    for (;;) {
+      const answer = (await rl.question('> ')).trim();
+      const byNumber = FACE_CHOICES[Number(answer) - 1];
+      const chosen = byNumber?.id ?? parseFaceArg(answer);
+      if (chosen) return chosen;
+      console.log(chalk.yellow(`Type 1-${FACE_CHOICES.length}.`));
+    }
+  } finally {
+    rl.close();
+  }
+}
+
+/**
+ * Handles --face (tweakcc-face). A face changes only how Claude Code looks:
+ *  - copilot: the face patches (visual-only apply, nothing model-facing), a
+ *    native CC custom theme selected in settings.json, and face.json for the
+ *    status line.
+ *  - original: restores the binary from the backup, puts the previous theme
+ *    back and marks face.json as original.
+ */
+async function handleFaceMode(faceArg: string | true): Promise<void> {
+  const face = faceArg === true ? await chooseFace() : parseFaceArg(faceArg);
+  if (!face) {
+    console.error(
+      chalk.red(
+        `Error: unknown face "${faceArg}". Use one of: copilot, original.`
+      )
+    );
+    process.exit(1);
+  }
+  const label = FACE_CHOICES.find(c => c.id === face)!.label;
+  console.log(`Face: ${label}`);
+
+  try {
+    const config = await readConfigFile();
+    const { startupCheckInfo } = await startupCheck(
+      { interactive: false },
+      config
+    );
+    if (!startupCheckInfo || !startupCheckInfo.ccInstInfo) {
+      console.error(formatNotFoundError());
+      process.exit(1);
+    }
+    const { ccInstInfo } = startupCheckInfo;
+    console.log(
+      `Claude Code ${ccInstInfo.version}: ${ccInstInfo.nativeInstallationPath ?? ccInstInfo.cliPath}`
+    );
+
+    const state = await readFaceState();
+
+    if (face === 'copilot') {
+      const patchFilter = [...FACE_PATCH_IDS];
+      const { results } = await applyCustomization(
+        { ...config, settings: withFace(config.settings, 'copilot') },
+        ccInstInfo,
+        patchFilter,
+        { visualOnly: true }
+      );
+      printPatchResults(results, patchFilter);
+      const failed = results.filter(r => r.failed);
+      if (failed.length > 0) {
+        console.error(
+          chalk.red(
+            `${failed.length} face patch(es) failed: ${failed.map(r => r.id).join(', ')}. The theme was not changed.`
+          )
+        );
+        process.exit(1);
+      }
+    } else {
+      const restored = ccInstInfo.nativeInstallationPath
+        ? await restoreNativeBinaryFromBackup(ccInstInfo)
+        : await restoreClijsFromBackup(ccInstInfo);
+      if (restored) {
+        await clearAllAppliedHashes();
+        await updateConfigFile(c => {
+          c.changesApplied = false;
+        });
+        console.log('Claude Code binary restored from the backup.');
+      } else {
+        console.log(
+          chalk.yellow(
+            'No backup found: the Claude Code binary was left as it is.'
+          )
+        );
+      }
+    }
+
+    const theme = await applyFaceTheme(face, state);
+    if (theme.before !== theme.after) {
+      console.log(
+        `Theme setting (${theme.settingsFile}): ${theme.before ?? '(unset)'} -> ${theme.after ?? '(unset)'}`
+      );
+      if (theme.backupFile) {
+        console.log(
+          chalk.dim(`  previous settings kept in ${theme.backupFile}`)
+        );
+      }
+    } else {
+      console.log(`Theme setting unchanged: ${theme.after ?? '(unset)'}`);
+    }
+
+    await writeFaceState({
+      face,
+      previousTheme: theme.previousTheme,
+      ...(face === 'copilot' && { statusline: COPILOT_STATUSLINE }),
+      updatedAt: new Date().toISOString(),
+    });
+    console.log(chalk.dim(`Face state: ${FACE_STATE_FILE()}`));
+
+    console.log(
+      chalk.green(
+        face === 'copilot'
+          ? 'Copilot face applied. Start a new Claude Code session to see it.'
+          : 'Original face restored. Start a new Claude Code session to see it.'
+      )
+    );
+    process.exit(0);
+  } catch (error) {
+    if (error instanceof InstallationDetectionError) {
+      console.error(chalk.red(`Error: ${error.message}`));
+      process.exit(1);
+    }
+    throw error;
+  }
 }
 
 /**

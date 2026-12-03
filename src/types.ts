@@ -69,6 +69,9 @@ export interface Theme {
 export interface ThinkingVerbsConfig {
   format: string;
   verbs: string[];
+  // Leave CC's past-tense list ("Baked for 3s") alone. tweakcc-face sets it:
+  // its spinner text is a sentence, not a verb with an "-ed" form.
+  keepPastTense?: boolean;
 }
 
 export interface ThinkingStyleConfig {
@@ -308,6 +311,15 @@ export interface Settings {
   inputPatternHighlighters: InputPatternHighlighter[];
   inputPatternHighlightersTestText: string; // Global test text for previewing highlighters
   claudeMdAltNames: string[] | null;
+  // tweakcc-face: the visual "face" chosen with --face. Absent on configs that
+  // never used it; only the face-* patches read it.
+  face?: FaceSettings;
+}
+
+export type FaceId = 'copilot' | 'original';
+
+export interface FaceSettings {
+  id: FaceId;
 }
 
 export interface RemoteConfig {

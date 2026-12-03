@@ -61,3 +61,6 @@ debug.log
 /AGENTS.md
 findings.md
 .workflow-journal/
+
+# Local-only face overrides (personal text)
+face/*.local.txt

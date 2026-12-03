@@ -19,6 +19,14 @@ describe('writeThinkingVerbs', () => {
     expect(out).not.toContain('"Aaa0ing"');
   });
 
+  it('keeps the past-tense array with keepPastTense (tweakcc-face)', () => {
+    const out = writeThinkingVerbs(FIXTURE, ['Está trabalhando'], {
+      keepPastTense: true,
+    })!;
+    expect(out).toContain('P=["Est\\u00e1 trabalhando"];');
+    expect(out).toContain(`Q=${PAST};`);
+  });
+
   it('converts -ing verbs to -ed for the past-tense array', () => {
     const out = writeThinkingVerbs(FIXTURE, ['Walking', 'Running'])!;
     expect(out).toContain('P=["Walking","Running"];');

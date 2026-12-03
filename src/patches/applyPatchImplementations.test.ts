@@ -76,6 +76,32 @@ describe('applyPatchImplementations', () => {
     ).toMatchObject({ applied: false, skipped: true });
   });
 
+  it('a strict filter (tweakcc-face) applies no exempt patch', () => {
+    const definitions = getAllPatchDefinitions();
+    const implementations = Object.fromEntries(
+      definitions.map(definition => [
+        definition.id,
+        {
+          fn: (source: string) => source + ' ' + definition.id,
+          condition: true,
+        },
+      ])
+    );
+    const result = applyPatchImplementations(
+      'native',
+      implementations as never,
+      ['face-welcome'],
+      true
+    );
+    expect(result.content).toBe('native face-welcome');
+    for (const id of ['fff-instruction-hygiene', 'no-global-cache-scope']) {
+      expect(result.results.find(row => row.id === id)).toMatchObject({
+        applied: false,
+        skipped: true,
+      });
+    }
+  });
+
   it('classifies hygiene as correctness and enabled navigation as model facing', () => {
     const definitions = getAllPatchDefinitions();
     expect(

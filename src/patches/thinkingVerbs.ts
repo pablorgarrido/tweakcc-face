@@ -100,11 +100,16 @@ const patchPastTenseVerbs = (file: string, verbs: string[]): string | null => {
 
 export const writeThinkingVerbs = (
   oldFile: string,
-  verbs: string[]
+  verbs: string[],
+  options: { keepPastTense?: boolean } = {}
 ): string | null => {
   const afterPresentTense = patchPresentTenseVerbs(oldFile, verbs);
   if (afterPresentTense === null) {
     return null;
+  }
+
+  if (options.keepPastTense) {
+    return afterPresentTense;
   }
 
   const afterPastTense = patchPastTenseVerbs(afterPresentTense, verbs);

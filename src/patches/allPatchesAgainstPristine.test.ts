@@ -41,6 +41,12 @@ import { writeFixRewindSummaryHeader } from './fixRewindSummaryHeader';
 import { writeStatuslineUpdateThrottle } from './statuslineUpdateThrottle';
 import { writeClearScreen } from './clearScreen';
 import { writeInputChevronColor } from './inputChevronColor';
+import {
+  writeFaceBypassColor,
+  writeFaceUserPointerColor,
+  writeFaceWelcome,
+} from './faceCopilot';
+import { COPILOT_WELCOME_PALETTE } from '../faces';
 import { writeSessionColor } from './sessionColor';
 import { writePatchesAppliedIndication } from './patchesAppliedIndication';
 import { writeModelCustomizations } from './modelSelector';
@@ -342,6 +348,9 @@ const INVOCATIONS: Record<PatchId, (src: string) => string | null> = {
     writeShimmerStyle(c, { enabled: false, stepMs: 100, width: 5 }),
   'webfetch-user-agent': c => writeWebFetchUserAgent(c, 'tweakcc-test/1.0'),
   'input-chevron-color': c => writeInputChevronColor(c, 'green'),
+  'face-welcome': c => writeFaceWelcome(c, COPILOT_WELCOME_PALETTE),
+  'face-bypass-color': c => writeFaceBypassColor(c, 'autoAccept'),
+  'face-user-pointer-color': c => writeFaceUserPointerColor(c, '#4184f4'),
   'session-color': c => writeSessionColor(c),
   'strip-empty-system-reminders': c => writeStripEmptySystemReminders(c),
   'model-customizations': c => writeModelCustomizations(c),

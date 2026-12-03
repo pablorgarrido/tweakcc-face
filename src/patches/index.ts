@@ -51,6 +51,16 @@ import { writeThemes } from './themes';
 import { writeContextLimit } from './contextLimit';
 import { writeInputBoxBorder } from './inputBorderBox';
 import { writeInputChevronColor } from './inputChevronColor';
+import {
+  writeFaceBypassColor,
+  writeFaceUserPointerColor,
+  writeFaceWelcome,
+} from './faceCopilot';
+import {
+  COPILOT_BYPASS_THEME_KEY,
+  COPILOT_POINTER_COLOR,
+  COPILOT_WELCOME_PALETTE,
+} from '../faces';
 import { writeThinkerFormat } from './thinkerFormat';
 import { writeThinkerSymbolMirrorOption } from './thinkerMirrorOption';
 import { writeThinkerSymbolChars } from './thinkerSymbolChars';
@@ -455,6 +465,27 @@ const PATCH_DEFINITIONS = [
       'The idle input chevron will use your chosen theme color instead of the default',
   },
   {
+    id: 'face-welcome',
+    name: 'Face: welcome box',
+    group: PatchGroup.MISC_CONFIGURABLE,
+    description:
+      'tweakcc-face (Copilot): the startup header becomes a welcome box with a block mascot, "<Model> v<version> uses AI." and "Getting started"',
+  },
+  {
+    id: 'face-bypass-color',
+    name: 'Face: bypass permissions color',
+    group: PatchGroup.MISC_CONFIGURABLE,
+    description:
+      'tweakcc-face (Copilot): "bypass permissions on" is drawn in the face purple instead of the error red',
+  },
+  {
+    id: 'face-user-pointer-color',
+    name: 'Face: user message pointer color',
+    group: PatchGroup.MISC_CONFIGURABLE,
+    description:
+      'tweakcc-face (Copilot): the "❯" in front of your messages is drawn in the face blue',
+  },
+  {
     id: 'subagent-models',
     name: 'Subagent models',
     group: PatchGroup.MISC_CONFIGURABLE,
@@ -850,7 +881,10 @@ export const escapeIdent = (ident: string): string => {
 export const applyPatchImplementations = (
   content: string,
   implementations: Record<PatchId, PatchImplementation>,
-  patchFilter?: string[] | null
+  patchFilter?: string[] | null,
+  // Visual-only applies (tweakcc-face) honour the filter with no exemptions:
+  // the two exempt patches below guard prompt overrides a face never makes.
+  strictFilter = false
 ): { content: string; results: PatchResult[] } => {
   const results: PatchResult[] = [];
 
@@ -864,8 +898,9 @@ export const applyPatchImplementations = (
     if (
       patchFilter &&
       !patchFilter.includes(def.id) &&
-      def.id !== 'no-global-cache-scope' &&
-      def.id !== 'fff-instruction-hygiene'
+      (strictFilter ||
+        (def.id !== 'no-global-cache-scope' &&
+          def.id !== 'fff-instruction-hygiene'))
     ) {
       results.push({
         id: def.id,
@@ -1034,11 +1069,26 @@ const readClaudeJs = async (
   };
 };
 
+export interface ApplyCustomizationOptions {
+  /**
+   * Apply only the binary patches named in patchFilter (strictly) and skip the
+   * system-prompt preflight, inline-blob overrides, system-reminder overrides
+   * and system prompts. Used by tweakcc-face, whose faces must not change
+   * behaviour. Requires a patchFilter.
+   */
+  visualOnly?: boolean;
+}
+
 export const applyCustomization = async (
   config: TweakccConfig,
   ccInstInfo: ClaudeCodeInstallationInfo,
-  patchFilter?: string[] | null
+  patchFilter?: string[] | null,
+  options: ApplyCustomizationOptions = {}
 ): Promise<ApplyCustomizationResult> => {
+  const visualOnly = options.visualOnly === true;
+  if (visualOnly && !patchFilter) {
+    throw new Error('applyCustomization: visualOnly requires a patchFilter');
+  }
   let content = '';
   const adopt = <T>(result: { content: string; results: T }): T => {
     content = result.content;
@@ -1073,7 +1123,7 @@ export const applyCustomization = async (
   // satisfy without editing overrides, which is how gates end up bypassed.
   // ==========================================================================
   let pristineAnswers: PristinePromptAnswers | null = null;
-  if (ccInstInfo.version) {
+  if (ccInstInfo.version && !visualOnly) {
     // A preflight that cannot run must not take the apply down with it: it is
     // an advisory pass in front of the real work, not a dependency of it.
     const preflight = await buildPristineSession({
@@ -1146,7 +1196,9 @@ export const applyCustomization = async (
   // Running inline-blob overrides first means the named-prompt wipes
   // for content already inside an inline-blob target simply no-op.
   // ==========================================================================
-  const inlineResults = adopt(await applyInlineBlobOverrides(content));
+  const inlineResults = visualOnly
+    ? []
+    : adopt(await applyInlineBlobOverrides(content));
   if (TRACE) {
     TRACE.emit('phase', {
       name: 'inline-blob',
@@ -1181,9 +1233,11 @@ export const applyCustomization = async (
   // ==========================================================================
   // Apply named system prompt customizations AFTER inline-blob overrides.
   // ==========================================================================
-  const reminderResults = adopt(
-    await applySystemReminderOverrides(content, ccInstInfo.version ?? '')
-  );
+  const reminderResults = visualOnly
+    ? []
+    : adopt(
+        await applySystemReminderOverrides(content, ccInstInfo.version ?? '')
+      );
   if (TRACE) {
     TRACE.emit('phase', {
       name: 'reminders',
@@ -1207,16 +1261,18 @@ export const applyCustomization = async (
   // Apply system prompts unconditionally, including native installs — this fork's
   // lobotomization patches the prompts inside the Bun bundle (upstream skips native
   // here; we don't, because native prompt overrides are the whole point).
-  const systemPromptResults = await applySystemPrompts(
-    content,
-    ccInstInfo.version,
-    undefined, // escapeNonAscii - auto-detect
-    patchFilter,
-    pristineContent,
-    pristineAnswers
-  ).then(result =>
-    adopt({ content: result.newContent, results: result.results })
-  );
+  const systemPromptResults = visualOnly
+    ? []
+    : await applySystemPrompts(
+        content,
+        ccInstInfo.version,
+        undefined, // escapeNonAscii - auto-detect
+        patchFilter,
+        pristineContent,
+        pristineAnswers
+      ).then(result =>
+        adopt({ content: result.newContent, results: result.results })
+      );
   const pristineIdentity = pristineIdentityOf(pristineContent);
   pristineContent = null;
   pristineAnswers = null;
@@ -1411,7 +1467,10 @@ export const applyCustomization = async (
       ),
     },
     'thinking-verbs': {
-      fn: c => writeThinkingVerbs(c, config.settings.thinkingVerbs!.verbs),
+      fn: c =>
+        writeThinkingVerbs(c, config.settings.thinkingVerbs!.verbs, {
+          keepPastTense: config.settings.thinkingVerbs?.keepPastTense === true,
+        }),
       condition:
         !!config.settings.thinkingVerbs &&
         JSON.stringify(config.settings.thinkingVerbs.verbs) !==
@@ -1481,6 +1540,18 @@ export const applyCustomization = async (
         return writeInputChevronColor(c, resolved);
       },
       condition: !!config.settings.inputBox?.chevronIdleThemeColor,
+    },
+    'face-welcome': {
+      fn: c => writeFaceWelcome(c, COPILOT_WELCOME_PALETTE),
+      condition: config.settings.face?.id === 'copilot',
+    },
+    'face-bypass-color': {
+      fn: c => writeFaceBypassColor(c, COPILOT_BYPASS_THEME_KEY),
+      condition: config.settings.face?.id === 'copilot',
+    },
+    'face-user-pointer-color': {
+      fn: c => writeFaceUserPointerColor(c, COPILOT_POINTER_COLOR),
+      condition: config.settings.face?.id === 'copilot',
     },
     'subagent-models': {
       fn: c => writeSubagentModels(c, config.settings.subagentModels!),
@@ -1776,7 +1847,12 @@ export const applyCustomization = async (
   // Apply all patches
   // ==========================================================================
   const patchResults = adopt(
-    applyPatchImplementations(content, patchImplementations, patchFilter)
+    applyPatchImplementations(
+      content,
+      patchImplementations,
+      patchFilter,
+      visualOnly
+    )
   );
   allResults.push(...patchResults);
 

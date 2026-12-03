@@ -1,0 +1,28 @@
+{
+  "$help": "tweakcc-face: Windows Terminal fragment with the Copilot face colour scheme. Copy to %LOCALAPPDATA%\\Microsoft\\Windows Terminal\\Fragments\\tweakcc-face\\ and pick the scheme under the profile's Appearance. Claude Code cannot set the terminal background itself.",
+  "schemes": [
+    {
+      "name": "Copilot (tweakcc-face)",
+      "background": "#0D1117",
+      "foreground": "#F0F6FC",
+      "cursorColor": "#C9D1D9",
+      "selectionBackground": "#264F78",
+      "black": "#484F58",
+      "red": "#F85149",
+      "green": "#6FE0A0",
+      "yellow": "#E3B341",
+      "blue": "#4184F4",
+      "purple": "#A371F7",
+      "cyan": "#79B8FF",
+      "white": "#9198A1",
+      "brightBlack": "#6E7681",
+      "brightRed": "#FF7B72",
+      "brightGreen": "#7EE2A8",
+      "brightYellow": "#F2CC60",
+      "brightBlue": "#79B8FF",
+      "brightPurple": "#C297FF",
+      "brightCyan": "#A5D6FF",
+      "brightWhite": "#F0F6FC"
+    }
+  ]
+}
