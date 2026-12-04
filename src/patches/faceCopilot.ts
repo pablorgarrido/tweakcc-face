@@ -69,7 +69,9 @@ export const buildWelcomeExpression = (
   // Non-ASCII only appears inside string literals, so escaping it to \uXXXX
   // keeps the module ASCII (CC stores it as Latin-1) without changing meaning.
   const body =
-    `((J,JS,B,T,ver,model)=>{const P=${P};` +
+    // The comment is the marker that tells the backup guard this binary is
+    // patched (see ../patchMarkers.ts).
+    `((J,JS,B,T,ver,model)=>{/*__tweakcc face*/const P=${P};` +
     // "Sonnet 5.5 with high effort" -> "Sonnet 5.5" -> "Sonnet v5.5".
     `let m=typeof model==="string"?model.replace(/ with [\\w-]+ effort$/,"").trim():"",head;` +
     `if(m){const k=m.match(/^(.*?\\D)\\s+(\\d+(?:\\.\\d+)*)(.*)$/);head=k?k[1]+" v"+k[2]+k[3]:m}` +
@@ -183,7 +185,10 @@ const USER_POINTER_PROMPT =
 
 // A secondary user-text row (CC 2.1.335, `du`):
 //   e(n,{"aria-label":"you:",color:"inactive",children:Be.pointer})
+// From CC 2.1.336 the prompt row has this plain shape too (no "selected:"
+// variant), told apart by its children: [je.pointer," "].
 const USER_POINTER_PLAIN = /("aria-label":"you:",color:)"([^"]+)"/g;
+const PROMPT_ROW_CHILDREN = /^,children:\[[$\w]+\.pointer," "\]/;
 
 /**
  * Colours the "❯" in front of the user's messages in the transcript (CC draws
@@ -197,13 +202,19 @@ export const writeFaceUserPointerColor = (
 ): string | null => {
   const prompt = [...file.matchAll(USER_POINTER_PROMPT)];
   const plain = [...file.matchAll(USER_POINTER_PLAIN)];
-  if (prompt.length > 1 || plain.length > 1) {
+  const plainPromptRows = plain.filter(m =>
+    PROMPT_ROW_CHILDREN.test(file.slice(m.index! + m[0].length))
+  );
+  if (
+    prompt.length + plainPromptRows.length > 1 ||
+    plain.length - plainPromptRows.length > 1
+  ) {
     console.error(
-      `patch: faceUserPointerColor: expected at most one pointer of each kind, found ${prompt.length} and ${plain.length}`
+      `patch: faceUserPointerColor: expected one prompt pointer and at most one text pointer, found ${prompt.length + plainPromptRows.length} and ${plain.length - plainPromptRows.length}`
     );
     return null;
   }
-  if (prompt.length === 0) {
+  if (prompt.length + plainPromptRows.length === 0) {
     console.error(
       'patch: faceUserPointerColor: failed to find the user prompt pointer'
     );
@@ -211,7 +222,7 @@ export const writeFaceUserPointerColor = (
   }
 
   const edits = [
-    { m: prompt[0], keep: prompt[0][1], old: prompt[0][3] },
+    ...prompt.map(m => ({ m, keep: m[1], old: m[3] })),
     ...plain.map(m => ({ m, keep: m[1], old: m[2] })),
   ]
     .filter(e => e.old !== color)

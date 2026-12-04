@@ -11,7 +11,6 @@ import {
   readConfigFile,
 } from './config';
 import { debug } from './utils';
-import { displaySyncResults, syncSystemPrompts } from './systemPromptSync';
 import {
   ClaudeCodeInstallationInfo,
   FindInstallationOptions,
@@ -93,17 +92,6 @@ export async function completeStartupCheck(
 ): Promise<StartupCheckInfo | null> {
   if (!ccInstInfo) {
     return null;
-  }
-
-  // Sync system prompts with the current CC version
-  if (ccInstInfo.version) {
-    try {
-      const syncSummary = await syncSystemPrompts(ccInstInfo.version);
-      displaySyncResults(syncSummary);
-    } catch {
-      // Error already logged with chalk.red in syncSystemPrompts
-      // Continue with startup check even if prompt sync fails
-    }
   }
 
   const realVersion = ccInstInfo.version;

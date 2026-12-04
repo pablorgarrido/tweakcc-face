@@ -10,11 +10,6 @@ dist/
 build/
 *.tgz
 
-# Build-time generated files
-src/generated/
-# Bundled matcher-differential core (tools/lib/matcherDifferential.mjs)
-/.matcher-core/
-
 # Environment variables
 .env
 .env.local
@@ -50,9 +45,6 @@ debug.log
 *.temp
 
 *.tsbuildinfo
-
-# rg-fff wrapper build output (binaries ship as GH release assets, not in git)
-/tools/rg-fff/target/
 
 # Personal Claude Code config + skills — never publish to the public fork
 .claude/

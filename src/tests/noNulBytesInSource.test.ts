@@ -54,7 +54,7 @@ describe('source files are text-clean (no literal NUL bytes)', () => {
   });
 
   it('finds source files to check', () => {
-    expect(files.length).toBeGreaterThan(50);
+    expect(files.length).toBeGreaterThan(20);
   });
 
   // Reads every source file, so the wall time scales with the tree and the disk

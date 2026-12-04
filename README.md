@@ -1,99 +1,95 @@
-# tweakcc-fixed
+# tweakcc-face
 
-Patch Claude Code's prompts, UI and tools. A fork of [Piebald's tweakcc](https://github.com/Piebald-AI/tweakcc) with fff filename search, effort routing, Fable planning and editable runtime reminders.
+Dá ao Claude Code a cara do GitHub Copilot CLI e tira-a quando quiseres. Só muda a aparência: prompts, comportamento, atalhos e comandos ficam como estão.
 
-[![npm](https://img.shields.io/npm/v/tweakcc-fixed?color=cb3837&label=npm&style=flat-square)](https://www.npmjs.com/package/tweakcc-fixed)
-[![Claude Code](https://img.shields.io/badge/Claude%20Code-2.1.334-d97757?style=flat-square)](https://github.com/anthropics/claude-code)
-[![license](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
+Estilo Copilot, **não oficial**. O mascote é próprio e não é o da GitHub.
 
-[Install](#install) · [Fork additions](#fork-additions) · [Prompt editing](#prompt-editing) · [Build from source](#build-from-source)
+Os patches aplicam no Claude Code **2.1.336** (instalação nativa no Windows) e o binário resultante arranca. O aspeto foi verificado no 2.1.335. Instalações npm também são suportadas.
 
-## Install
+## O que muda
 
-Requires Node.js 20+ and pnpm. Supports npm and native Claude Code installations; the tested target is 2.1.334.
+| Na cara Copilot                                                              | Como                                                                                              |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Azul, roxo, verde e cinzas na interface                                      | Tema nativo do Claude Code (`~/.claude/themes/copilot-face.json`), selecionado em `settings.json` |
+| Caixa de boas-vindas com mascote, "_Modelo_ vX uses AI." e "Getting started" | Patch `face-welcome`                                                                              |
+| Spinner `_` a piscar com o texto "Trabalhando…"                              | Patches `thinking-verbs`, `thinker-symbol-*`                                                      |
+| Input sem moldura, com `❯` azul                                              | Patches `input-box-border`, `input-chevron-color`                                                 |
+| `❯` azul nas mensagens do utilizador, sobre uma faixa                        | Patch `face-user-pointer-color` + `userMessageBackground` do tema                                 |
+| "bypass permissions on" a roxo                                               | Patch `face-bypass-color`                                                                         |
+| Fundo `#0d1117`                                                              | Esquema do Windows Terminal em `face/windows-terminal-copilot.json` (instalado à parte)           |
+| Linha de estado (modelo, caminho, branch)                                    | `face/statusline-command.sh`, que lê as cores de `~/.tweakcc/face.json`                           |
 
-```sh
-pnpm dlx tweakcc-fixed@latest            # open the settings UI
-pnpm dlx tweakcc-fixed@latest --apply    # apply saved settings
-pnpm dlx tweakcc-fixed@latest --restore  # restore the original binary
-```
+## Usar
 
-Restart Claude Code after applying. Claude Code updates replace the patched binary, so reapply after an update. Settings and overrides stay in `~/.tweakcc/`.
-
-These docs describe main. npm v2.9.23 predates the Bash-description FFF note and empty Environment cleanup; [build from source](#build-from-source) to use those changes.
-
-## Fork additions
-
-Defaults below are for a new config. Existing settings are kept.
-
-| Feature                                                           | What it does                                                                                                                                   | Default                 |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| [fff search](docs/fff-search.md)                                  | Fuzzy filename discovery through `fff files`, fuzzy `@` completion, and optional learning from file reads. Grep and Glob keep native behavior. | Off; experimental       |
-| [Everything Glob](src/patches/everythingGlob.ts)                  | Windows only. Glob lists files from [Everything](https://www.voidtools.com/) (needs `es.exe`). Files in excluded folders silently go missing.  | Off                     |
-| [Effort Router](docs/effort-router.md)                            | Select `opusrouter` or `fablerouter` to choose reasoning effort per message. Haiku or Jev decisions; Jev sends selected context to TypeSafe.   | Off; experimental       |
-| [Fable Plan](src/patches/fablePlan.ts)                            | Select `fableplan` to plan with Fable and execute with Opus, using each model's native effort setting.                                         | Off                     |
-| [Model + effort](src/patches/modelAtEffort.ts)                    | `/model opus@high` switches the model, then sets effort.                                                                                       | On                      |
-| [Dynamic reminders](src/patches/systemReminderOverrides.ts)       | Edit per-turn messages and individual MCP servers' instruction blocks in Markdown.                                                             | Stock text until edited |
-| [Browser bridge](https://github.com/skrabe/claude-browser-bridge) | Install, repair or remove the bridge from the **Better Claude in Chrome** menu. Extension setup is a separate step.                            | Manual install          |
-| [Memory controls](src/patches/leanMemoryTypes.ts)                 | Expose bundled dream mode and compact memory-type instructions. Native settings still control automatic dreaming.                              | Off                     |
-| [Responsive mode](src/patches/responsiveMode.ts)                  | Expose the bundled responsive-mode plugin; enable it separately in `/plugin`.                                                                  | Off                     |
-| [Output-style reminders](src/patches/outputStyleTurnReminder.ts)  | Set custom reminder text with `turn-reminder:` in an output style's frontmatter.                                                               | Off                     |
-| [Rewind fixes](src/patches/fixSummarizeFromHere.ts)               | Summarize from the selected rewind point and label deliberate rewinds correctly.                                                               | On                      |
-| [Compact at high effort](src/patches/compactionHighEffort.ts)     | Write the compaction summary at high reasoning effort whatever effort the session uses.                                                        | Off                     |
-
-Empty reminder cleanup always runs. Main also removes empty Environment scaffolding and stale FFF notes from restored prompts.
-
-Upstream provides the themes, spinners, thinking text, toolsets, subagent model selection and other base customization. Both projects support native prompt overrides. Their patch lists differ; see the [versioned comparison](docs/upstream-comparison.md) for upstream controls this fork doesn't include.
-
-<!-- coverage:start -->
-
-|                           | tweakcc-fixed | upstream |
-| ------------------------- | :-----------: | :------: |
-| Prompt sites (CC 2.1.332) |    21,155     |  1,337   |
-| Unique prompt IDs         |    19,762     |  1,337   |
-| Patches                   |      84       |    63    |
-
-Same Claude Code 2.1.332 catalogue, compared with [upstream f8d323c9](https://github.com/Piebald-AI/tweakcc/tree/f8d323c9bea2935c0e93c407be4d71adde4ab3aa). Counts describe source inventory; active prompts depend on model, tools and settings.
-
-<!-- coverage:end -->
-
-Refresh this table from a checkout with `git fetch upstream main`, then `node tools/readmeStats.mjs 2.1.334 --write`. When upstream has no catalogue for that version yet, it compares the newest one both sides have.
-
-## Prompt editing
-
-| Path                               | Contents                                                                        |
-| ---------------------------------- | ------------------------------------------------------------------------------- |
-| `~/.tweakcc/config.json`           | Patch switches, UI preferences and model settings                               |
-| `~/.tweakcc/system-prompts/*.md`   | System prompts, tool descriptions, bundled references and other named fragments |
-| `~/.tweakcc/system-reminders/*.md` | Dynamic reminders and MCP instruction overrides                                 |
-
-Use the prompt screens in the UI, or edit the files directly. Keep their metadata and variable bindings intact, then check and apply:
+Requer Node.js 20+. Feche **todas** as sessões do Claude Code antes de aplicar: no Windows, um binário em uso não pode ser substituído.
 
 ```sh
-pnpm dlx tweakcc-fixed@latest --validate-system-prompts
-pnpm dlx tweakcc-fixed@latest --apply
+npx -y pnpm@10 install
+npx -y pnpm@10 build
+
+node dist/index.mjs                   # pergunta qual cara
+node dist/index.mjs --face copilot    # aplica a cara Copilot
+node dist/index.mjs --face original   # repõe o Claude Code original (o mesmo que --restore)
 ```
 
-[lobotomized-claude-code](https://github.com/skrabe/lobotomized-claude-code) supplies ready-made overrides for Opus 5.5 and Fable 5.1. Its [clean Opus fixture](https://github.com/skrabe/lobotomized-claude-code/blob/main/docs/measurements.md) measured 22.6% fewer characters in system blocks and tool descriptions than stock. Token counts and task quality weren't measured.
+Depois abra uma sessão nova do Claude Code.
 
-## Build from source
+No Windows, `face/cara.ps1 -Acao Aplicar` e `face/cara.ps1 -Acao Reverter` fazem o mesmo com uma camada extra. Guardam uma cópia de cada ficheiro tocado (binário, `settings.json`, statusline, tema, fragmento do Windows Terminal), verificada por SHA-256. Também instalam a statusline e o esquema de cores.
 
-Use Node.js 24 and pnpm 11+ for development.
+Para trocar o texto do spinner sem mexer no código, ponha a frase em `face/spinner.local.txt` (não vai para o git) ou na variável `TWEAKCC_FACE_SPINNER`.
+
+## Como funciona
+
+- **Binário:** o tweakcc-face extrai o JavaScript do Claude Code, aplica os 9 patches visuais e volta a empacotar o binário. Se algum patch falhar, nada é escrito: o Claude Code e o tema ficam como estavam. O binário novo só substitui o antigo depois de arrancar com `--version`.
+- **Cópia de segurança:** na primeira execução, o binário original fica em `~/.tweakcc/native-binary.backup` (ou `cli.js.backup` numa instalação npm). Cada aplicação parte dessa cópia, nunca de um binário já alterado. A cópia nunca é substituída por um binário com patch: o patch deixa um marcador (`__tweakcc`) e o guarda recusa-o.
+- **Tema:** as cores vivem num tema nativo do Claude Code, não no binário. O tema anterior fica registado em `~/.tweakcc/face.json` e volta com `--face original`. Se entretanto escolheu outro tema em `/theme`, esse fica. Antes de alterar `settings.json`, fica uma cópia em `settings.json.tweakcc-face.bak`.
+- **Atualizações do Claude Code:** cada atualização substitui o binário e leva os patches. O tema fica. Veja a secção seguinte para reaplicar automaticamente.
+
+## Depois de uma atualização do Claude Code
+
+O Claude Code atualiza-se sozinho e cada atualização remove os patches. O modo `--auto` repõe-nos:
 
 ```sh
-git clone https://github.com/skrabe/tweakcc-fixed
-cd tweakcc-fixed
-pnpm install --frozen-lockfile
-pnpm build
-node dist/index.mjs --apply
+node dist/index.mjs --auto
 ```
 
-`--list-patches --json` lists registered patch IDs. `--apply --patches <id,...>` applies selected patches plus required cleanup. Prompt data comes from `data/prompts/` in a checkout; packaged releases fetch it from their own GitHub release tag.
+- Não faz nada se a cara escolhida for a original ou se o `claude.exe` ainda tiver a cara (verifica o marcador `__tweakcc`; demora uns 3 segundos).
+- Se uma atualização tirou a cara, guarda a versão nova como cópia de segurança e aplica a cara outra vez, com o mesmo texto do spinner (fica guardado em `face.json`).
+- Funciona com sessões do Claude Code abertas, como o próprio atualizador do Claude Code. O executável em uso passa a `claude.exe.tweakcc-old-*`: essas sessões continuam como estavam e as novas já abrem com a cara. A cópia posta de lado é apagada numa execução seguinte, quando já não está em uso.
+- Se a cara falhar numa versão nova (o Claude Code mudou o código que um patch procura), o `--auto` regista a versão em `~/.tweakcc/auto-failed.txt` e não volta a tentar até sair outra versão. Para tentar de novo depois de ajustar o patch, apague esse ficheiro.
+- O que faz fica em `~/.tweakcc/auto.log`.
 
-Code patches change Claude Code's JavaScript. Prompt overrides replace embedded text. For native installations, tweakcc extracts the JavaScript, patches it and repacks the binary with affected bytecode cleared. `--restore` uses the saved original.
+No Windows, `face/auto.ps1` liga isto a uma tarefa agendada (sem administrador, sem janela):
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for development and test commands.
+```powershell
+.\face\auto.ps1 -Acao Ligar       # a cada 30 min (-Minutos para mudar)
+.\face\auto.ps1 -Acao Estado      # última execução, falhas e fim do registo
+.\face\auto.ps1 -Acao Agora       # corre já
+.\face\auto.ps1 -Acao Desligar
+```
 
-## License
+A tarefa usa o `dist/` deste repositório: depois de mudar o código, refaça o build.
 
-Forked from [Piebald-AI/tweakcc](https://github.com/Piebald-AI/tweakcc), © Piebald LLC and contributors. [MIT](LICENSE).
+## Variáveis de ambiente
+
+| Variável                       | Para quê                                                              |
+| ------------------------------ | --------------------------------------------------------------------- |
+| `TWEAKCC_CC_INSTALLATION_PATH` | Caminho do `claude.exe` / `cli.js` a alterar (por omissão é detetado) |
+| `TWEAKCC_CONFIG_DIR`           | Pasta das cópias e do `face.json` (por omissão `~/.tweakcc`)          |
+| `CLAUDE_CONFIG_DIR`            | Pasta de configuração do Claude Code (por omissão `~/.claude`)        |
+| `TWEAKCC_FACE_SPINNER`         | Texto do spinner                                                      |
+
+Para testar sem tocar na instalação real, aponte as três primeiras para uma cópia do binário e pastas temporárias.
+
+## Desenvolvimento
+
+```sh
+npx -y pnpm@10 test     # vitest
+npx -y pnpm@10 lint     # tsc + eslint
+```
+
+O código está em `src/`: `main.ts` (linha de comandos), `apply.ts` (extrair, aplicar e reempacotar), `faces.ts` (paleta, tema, `face.json`) e `patches/` (os 9 patches). Os outros ficheiros tratam da deteção da instalação, das cópias de segurança e do formato do binário nativo.
+
+## Origem e licença
+
+Fork de [skrabe/tweakcc-fixed](https://github.com/skrabe/tweakcc-fixed), que por sua vez deriva de [Piebald-AI/tweakcc](https://github.com/Piebald-AI/tweakcc). Fica só a parte visual. O editor de prompts, os reminders, o router, o fff e a interface de configuração foram removidos. [MIT](LICENSE), © Piebald LLC e contribuidores.

@@ -203,7 +203,38 @@ const USER_TEXT_2_1_335 =
   'const B=a?1:0;let K;if(b[5]===A)K=e(n,{"aria-label":"you:",color:"inactive",children:Be.pointer}),b[5]=K;else K=b[5];' +
   'let G;if(b[6]!==L)G=r(n,{children:[K," ",e(n,{color:"text",children:L})]}),b[6]=L,b[7]=G;else G=b[7];';
 
+// From CC 2.1.336: the prompt row lost its "selected:" variant and has the
+// plain shape of the text row.
+const USER_PROMPT_2_1_336 =
+  'if(y[22]===A)M=e(g,{flexShrink:0,children:r(o,{"aria-label":"you:",color:"inactive",children:[je.pointer," "]})}),y[22]=M;else M=y[22];';
+const USER_TEXT_2_1_336 =
+  'let K;if(k[5]===A)K=e(o,{"aria-label":"you:",color:"inactive",children:je.pointer}),k[5]=K;else K=k[5];';
+
 describe('writeFaceUserPointerColor', () => {
+  it('colours both pointers in CC 2.1.336', () => {
+    const result = writeFaceUserPointerColor(
+      USER_PROMPT_2_1_336 + USER_TEXT_2_1_336,
+      '#4184f4'
+    );
+    expect(result).toContain(
+      'r(o,{"aria-label":"you:",color:"#4184f4",children:[je.pointer," "]})'
+    );
+    expect(result).toContain(
+      'e(o,{"aria-label":"you:",color:"#4184f4",children:je.pointer})'
+    );
+  });
+
+  it('refuses two plain prompt rows', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(
+      writeFaceUserPointerColor(
+        USER_PROMPT_2_1_336 + USER_PROMPT_2_1_336,
+        '#4184f4'
+      )
+    ).toBeNull();
+    spy.mockRestore();
+  });
+
   it('colours both pointers and leaves the selected colour and text alone', () => {
     const result = writeFaceUserPointerColor(
       USER_PROMPT_2_1_335 + USER_TEXT_2_1_335,

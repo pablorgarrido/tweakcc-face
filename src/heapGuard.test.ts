@@ -5,9 +5,8 @@ vi.mock('node:v8', () => ({
   getHeapStatistics: () => ({ heap_size_limit: Number.MAX_SAFE_INTEGER }),
 }));
 
-const { shouldRaiseHeap, HEAP_RAISED_ENV, TARGET_HEAP_MB } = await import(
-  './heapGuard'
-);
+const { shouldRaiseHeap, HEAP_RAISED_ENV, TARGET_HEAP_MB } =
+  await import('./heapGuard');
 
 const MB = 1024 * 1024;
 const defaultLimit = 4144 * MB;

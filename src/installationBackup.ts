@@ -6,7 +6,6 @@ import {
   NATIVE_BINARY_BACKUP_FILE,
   updateConfigFile,
 } from './config';
-import { clearAllAppliedHashes } from './systemPromptHashIndex';
 import { fileLooksPatched } from './patchMarkers';
 import {
   debug,
@@ -27,7 +26,7 @@ export class NonPristineBackupError extends Error {
     super(
       `Refusing to back up ${sourcePath}: it carries tweakcc markers, so it is ` +
         'already patched. Backing it up would overwrite the only pristine copy ' +
-        'with a patched one. Run `tweakcc --restore` first, or reinstall Claude ' +
+        'with a patched one. Run `tweakcc-face --face original` first, or reinstall Claude ' +
         'Code, then try again.'
     );
     this.name = 'NonPristineBackupError';
@@ -135,9 +134,6 @@ export const restoreClijsFromBackup = async (
     'restore'
   );
 
-  // Clear all applied hashes since we're restoring to defaults
-  await clearAllAppliedHashes();
-
   await updateConfigFile(config => {
     config.changesApplied = false;
   });
@@ -176,13 +172,6 @@ export const restoreNativeBinaryFromBackup = async (
     NATIVE_BINARY_BACKUP_FILE,
     'restore'
   );
-
-  // The binary is back to vanilla, so no prompt override is applied any more.
-  // Without this the hash index keeps claiming every override is live against a
-  // pristine binary: no "unapplied changes" banner, and the user believes their
-  // prompts are in effect when they are not. The cli.js sibling has always done
-  // this; the native path silently did not.
-  await clearAllAppliedHashes();
 
   await updateConfigFile(config => {
     config.changesApplied = false;

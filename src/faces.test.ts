@@ -5,18 +5,15 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
   applyFaceTheme,
-  COPILOT_SPINNER_VERB,
+  COPILOT_SPINNER_PHASES,
   COPILOT_THEME_OVERRIDES,
   COPILOT_THEME_SETTING,
   copilotThemeFile,
-  FACE_PATCH_IDS,
   FaceState,
   nextThemeSetting,
   parseFaceArg,
-  withFace,
 } from './faces';
-import { DEFAULT_SETTINGS } from './defaultSettings';
-import { getAllPatchDefinitions } from './patches/index';
+import { copilotPatches } from './apply';
 
 // The keys of CC 2.1.335's dark theme. CC drops any override whose key is not
 // in its base theme, so a typo here would silently lose a colour.
@@ -105,16 +102,22 @@ describe('Copilot theme', () => {
 });
 
 describe('face patches', () => {
-  it('are all registered patch ids', () => {
-    const ids = getAllPatchDefinitions().map(d => d.id as string);
-    for (const id of FACE_PATCH_IDS) expect(ids).toContain(id);
+  it('are the nine visual patches, in order', () => {
+    expect(copilotPatches().map(p => p.id)).toEqual([
+      'thinking-verbs',
+      'thinker-symbol-chars',
+      'thinker-symbol-width',
+      'thinker-symbol-mirror',
+      'input-box-border',
+      'input-chevron-color',
+      'face-welcome',
+      'face-bypass-color',
+      'face-user-pointer-color',
+    ]);
   });
 
-  it('include nothing model-facing', () => {
-    const defs = getAllPatchDefinitions().filter(d =>
-      (FACE_PATCH_IDS as readonly string[]).includes(d.id)
-    );
-    expect(defs.filter(d => d.modelFacing)).toEqual([]);
+  it('blink the spinner cursor at about 1 Hz', () => {
+    expect(COPILOT_SPINNER_PHASES.join('')).toBe('____    ');
   });
 });
 
@@ -125,33 +128,6 @@ describe('parseFaceArg', () => {
     expect(parseFaceArg('repor')).toBe('original');
     expect(parseFaceArg('restore')).toBe('original');
     expect(parseFaceArg('vscode')).toBeNull();
-  });
-});
-
-describe('withFace', () => {
-  it('sets the spinner, input box and face for copilot', () => {
-    const s = withFace(DEFAULT_SETTINGS, 'copilot');
-    expect(s.face).toEqual({ id: 'copilot' });
-    expect(s.thinkingVerbs.verbs).toEqual([COPILOT_SPINNER_VERB]);
-    expect(s.thinkingVerbs.keepPastTense).toBe(true);
-    expect(s.thinkingVerbs.format).toBe(DEFAULT_SETTINGS.thinkingVerbs.format);
-    expect(s.thinkingStyle.phases.join('')).toBe('____    ');
-    expect(s.thinkingStyle.reverseMirror).toBe(false);
-    expect(s.inputBox.removeBorder).toBe(true);
-    expect(s.inputBox.chevronIdleThemeColor).toBe('#4184f4');
-  });
-
-  it('does not touch the input object it was given', () => {
-    const before = JSON.stringify(DEFAULT_SETTINGS);
-    withFace(DEFAULT_SETTINGS, 'copilot');
-    expect(JSON.stringify(DEFAULT_SETTINGS)).toBe(before);
-  });
-
-  it('leaves everything but the face id for original', () => {
-    const s = withFace(DEFAULT_SETTINGS, 'original');
-    expect(s.face).toEqual({ id: 'original' });
-    expect(s.thinkingVerbs).toEqual(DEFAULT_SETTINGS.thinkingVerbs);
-    expect(s.inputBox).toEqual(DEFAULT_SETTINGS.inputBox);
   });
 });
 

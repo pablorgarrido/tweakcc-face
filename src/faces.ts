@@ -3,8 +3,8 @@
 // A face is a look, not a behaviour: colours, the startup header, the spinner
 // text and the input box. Choosing one touches three things:
 //
-//  1. The Claude Code binary, through the face-* patches plus a few existing
-//     visual patches — and nothing else (applyCustomization runs visual-only).
+//  1. The Claude Code binary, through the face patches (see ./apply.ts) — and
+//     nothing else: no prompt, reminder or behaviour is touched.
 //  2. A native Claude Code custom theme (`<claude config>/themes/<slug>.json`)
 //     selected through the `theme` key of `<claude config>/settings.json`.
 //     Colours live there, not in the binary, so the theme survives CC updates
@@ -19,7 +19,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { CONFIG_DIR } from './config';
-import { FaceId, Settings } from './types';
+import { FaceId } from './types';
 
 /** The Copilot CLI colours, as approved in the mockup (03/12/2026). */
 export const COPILOT_PALETTE = {
@@ -114,8 +114,12 @@ export const COPILOT_BYPASS_THEME_KEY = 'autoAccept';
 /** Colour of the "❯" in front of user messages and of the idle input chevron. */
 export const COPILOT_POINTER_COLOR = C.blue;
 
-/** The spinner text, e.g. "_ Trabalhando…" with the "_" blinking. A local override comes from TWEAKCC_FACE_SPINNER. */
-export const COPILOT_SPINNER_VERB =
+/**
+ * The spinner text, e.g. "_ Trabalhando…" with the "_" blinking. A local
+ * override comes from TWEAKCC_FACE_SPINNER; it is read at apply time and
+ * recorded in face.json so --auto applies the same text again.
+ */
+export const copilotSpinnerVerb = (): string =>
   process.env.TWEAKCC_FACE_SPINNER?.trim() || 'Trabalhando';
 
 // CC advances the spinner one frame every 120 ms, so four frames on and four
@@ -130,22 +134,6 @@ export const COPILOT_STATUSLINE = {
   dim: C.dimGray,
 };
 
-/**
- * The only patches a face applies. Everything else — always-applied fixes,
- * system prompts, reminders — is skipped (see applyCustomization's visualOnly).
- */
-export const FACE_PATCH_IDS = [
-  'thinking-verbs',
-  'thinker-symbol-chars',
-  'thinker-symbol-width',
-  'thinker-symbol-mirror',
-  'input-box-border',
-  'input-chevron-color',
-  'face-welcome',
-  'face-bypass-color',
-  'face-user-pointer-color',
-] as const;
-
 export const FACE_CHOICES: { id: FaceId; label: string }[] = [
   { id: 'copilot', label: 'Copilot' },
   { id: 'original', label: 'Original (repor)' },
@@ -159,33 +147,6 @@ export const parseFaceArg = (value: string): FaceId | null => {
   return null;
 };
 
-/**
- * The settings a face patches with. The user's saved settings are the base so
- * a later plain --apply is unaffected; only the keys a face owns are replaced.
- */
-export const withFace = (settings: Settings, face: FaceId): Settings => {
-  if (face !== 'copilot') return { ...settings, face: { id: face } };
-  return {
-    ...settings,
-    face: { id: 'copilot' },
-    thinkingVerbs: {
-      ...settings.thinkingVerbs,
-      verbs: [COPILOT_SPINNER_VERB],
-      keepPastTense: true,
-    },
-    thinkingStyle: {
-      ...settings.thinkingStyle,
-      phases: [...COPILOT_SPINNER_PHASES],
-      reverseMirror: false,
-    },
-    inputBox: {
-      ...settings.inputBox,
-      removeBorder: true,
-      chevronIdleThemeColor: COPILOT_POINTER_COLOR,
-    },
-  };
-};
-
 // =============================================================================
 // Face state (`<tweakcc config>/face.json`)
 // =============================================================================
@@ -196,6 +157,8 @@ export interface FaceState {
   previousTheme: string | null;
   /** Colours for a status-line script; absent for the original face. */
   statusline?: typeof COPILOT_STATUSLINE;
+  /** The spinner text the face was applied with. */
+  spinner?: string;
   updatedAt: string;
 }
 
