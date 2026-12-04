@@ -56,3 +56,6 @@ findings.md
 
 # Local-only face overrides (personal text)
 face/*.local.txt
+
+# Local handoff notes (not published)
+HANDOFF.md
