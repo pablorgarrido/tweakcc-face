@@ -123,7 +123,6 @@ try {
     Write-Host "`nCara aplicada com as correcoes do original." -ForegroundColor Green
     git --no-pager diff --stat
     if (Read-Sim 'Gravar commit?') {
-        Use-PnpmShim
         Invoke-Git add -A -- @tocados
         Invoke-Git commit -q -m "chore: sincroniza com o tweakcc-fixed $($novo.Substring(0,7)) para o Claude Code $ccVersao"
         if (Read-Sim 'Enviar para o GitHub?') { Invoke-Git push -q }

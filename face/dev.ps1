@@ -4,17 +4,11 @@ $PnpmVersao = '10.34.9'
 
 function Invoke-Pnpm {
     $env:CI = 'true'   # sem isto o pnpm pergunta antes de limpar node_modules
-    & npx -y "pnpm@$PnpmVersao" @args
+    # Com CI=true o install exige o lockfile em dia; o atualizar.ps1 muda dependencias.
+    [string[]]$todos = $args
+    if ($args[0] -eq 'install') { $todos += '--no-frozen-lockfile' }
+    & npx -y "pnpm@$PnpmVersao" @todos
     if ($LASTEXITCODE -ne 0) { throw "pnpm $($args -join ' ') falhou (codigo $LASTEXITCODE)." }
-}
-
-# O hook de pre-commit (husky) chama "pnpm", que nesta maquina so existe via npx.
-function Use-PnpmShim {
-    $dir = Join-Path ([IO.Path]::GetTempPath()) 'tweakcc-face-pnpm'
-    New-Item -ItemType Directory -Force $dir | Out-Null
-    Set-Content -LiteralPath (Join-Path $dir 'pnpm') -Value "#!/bin/sh`nexec npx -y pnpm@$PnpmVersao `"`$@`"`n" -NoNewline
-    Set-Content -LiteralPath (Join-Path $dir 'pnpm.cmd') -Value "@npx -y pnpm@$PnpmVersao %*"
-    $env:PATH = "$dir;$env:PATH"
 }
 
 function Invoke-Git {

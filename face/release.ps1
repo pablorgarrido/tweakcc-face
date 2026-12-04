@@ -29,7 +29,6 @@ Invoke-Pnpm test
 if ($Versao -ne $atual) {
     & npm version $Versao --no-git-tag-version | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'npm version falhou.' }
-    Use-PnpmShim
     Invoke-Git commit -q -m "release: v$Versao" -- package.json
 }
 Invoke-Pnpm build

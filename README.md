@@ -97,7 +97,7 @@ Pra testar sem mexer na instalação de verdade, aponte as três primeiras pra u
 ```sh
 npx -y pnpm@10 test     # vitest
 npx -y pnpm@10 lint     # tsc + eslint
-npx husky               # depois de clonar: ativa o pre-commit hook (lint + testes)
+npx -y pnpm@10 format   # prettier
 ```
 
 `face/release.ps1` publica uma release no GitHub: roda lint e testes, sobe a versão se a atual já tiver release, faz o build e anexa o pacote como `tweakcc-face.tgz`. O nome é fixo pra que o link `releases/latest/download/tweakcc-face.tgz` sempre aponte pra última.
