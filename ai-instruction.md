@@ -2,13 +2,41 @@
 
 Você é um agente de IA (provavelmente rodando dentro do Claude Code) e o usuário apontou este arquivo. O objetivo é deixar o **tweakcc-face** instalado e o visual Copilot aplicado no Claude Code desta máquina. Siga os passos na ordem, confira cada um e fale com o usuário em português do Brasil.
 
+Se você está lendo este arquivo pelo GitHub e ainda não tem o repositório na máquina, a versão em texto puro está em https://raw.githubusercontent.com/pablorgarrido/tweakcc-face/slim/ai-instruction.md. O passo 0 explica como baixar o projeto.
+
 Visão geral do projeto: `README.md`. Manual visual com fluxos e estrutura: `docs/manual.html` (online em https://pablorgarrido.github.io/tweakcc-face/manual.html).
 
 ## O que o projeto faz (resumo)
 
 - Aplica 9 patches visuais no binário do Claude Code (`~/.local/bin/claude.exe`) e instala um theme nativo (`~/.claude/themes/copilot-face.json`).
 - O `face/cara.ps1` faz isso com backup verificado por SHA-256 e também instala a status line e o color scheme do Windows Terminal.
-- Todo update do Claude Code remove os patches. Pra aplicar de novo, rode `face/atualizar.ps1`. Nada roda sozinho em background, e não é pra criar tarefa agendada.
+- Todo update do Claude Code remove os patches. Nada roda sozinho em background, e não é pra criar tarefa agendada. A seção "Manutenção" explica o que fazer depois de cada update.
+- Só funciona no Windows.
+
+## Espaço em disco
+
+O espaço vai quase todo para os backups do `claude.exe` original. São cópias inteiras do executável (hoje ~360 MB cada), que garantem que dá pra voltar ao original:
+
+| O quê                                                                                                          | Tamanho aprox. |
+| -------------------------------------------------------------------------------------------------------------- | -------------- |
+| Pacote instalado (`npm i -g`), quase todo o `node-lief`                                                        | ~50 MB         |
+| `~/.tweakcc/native-binary.backup` (base dos patches)                                                           | ~360 MB        |
+| `%LOCALAPPDATA%	weakcc-face-backup` (backup do `cara.ps1`)                                                      | ~360 MB        |
+| `%LOCALAPPDATA%	weakcc-face-backup-anterior` (backup da aplicação anterior, existe depois da segunda aplicação) | ~360 MB        |
+| Clone do repositório (só no modo 3B), com `node_modules`                                                       | ~300 MB        |
+
+Total: ~0,8 GB só para usar e até ~1,4 GB no modo de desenvolvimento. Os backups são substituídos a cada update, não acumulam. Avise o usuário antes de começar se o disco estiver apertado.
+
+## Passo 0: baixar o projeto (só no modo 3B)
+
+Se esta pasta ainda não é um clone do repositório:
+
+```powershell
+git clone -b slim https://github.com/pablorgarrido/tweakcc-face.git
+cd tweakcc-face
+```
+
+O projeto fica na branch `slim`. A `main` ainda tem o código do projeto original.
 
 ## Regra mais importante
 
@@ -113,6 +141,15 @@ Depois que o usuário abrir uma sessão nova, peça para ele conferir:
 - fundo `#0d1117`, se o Windows Terminal estiver usando o color scheme **Copilot (tweakcc-face)**: Settings → perfil → Appearance → Color scheme
 
 Arquivos que devem existir: `~/.tweakcc/face.json`, `~/.tweakcc/native-binary.backup`, `~/.claude/themes/copilot-face.json` e `%LOCALAPPDATA%\tweakcc-face-backup\manifesto.json`.
+
+## Manutenção: depois de cada update do Claude Code
+
+O Claude Code se atualiza sozinho, e cada update troca o `claude.exe` e leva os patches embora. O theme continua, mas a welcome box, o spinner e o input voltam ao padrão. Nada avisa: o usuário percebe porque o visual some. Se ele pedir pra "aplicar de novo" ou "atualizar o visual", ou apontar este arquivo outra vez, siga este caminho:
+
+1. Confira a versão (`claude --version`) e se o visual sumiu mesmo.
+2. **Modo 3A:** atualize o pacote com o mesmo `npm i -g …/tweakcc-face.tgz` do passo 3A, que pega a release mais nova, e peça ao usuário pra rodar o `cara.ps1` de novo (passo 4). O `cara.ps1` percebe sozinho que o Claude Code mudou: repõe o backup antigo, faz backup da versão nova e aplica.
+3. **Modo 3B:** `git pull`, e peça ao usuário pra rodar `.acetualizar.ps1` com as sessões fechadas. Ele tenta aplicar e, se algum patch falhar, busca correções no projeto original (passo 5).
+4. Se a release mais nova ainda não suporta essa versão do Claude Code (os patches falham), explique ao usuário que a correção é feita no repositório e publicada numa release nova, e que até lá o Claude Code segue funcionando normalmente, só sem o visual.
 
 ## Como desfazer
 

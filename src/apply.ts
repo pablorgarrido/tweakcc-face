@@ -15,7 +15,7 @@ import {
   updateConfigFile,
 } from './config';
 import { ClaudeCodeInstallationInfo } from './types';
-import { debug, replaceFileBreakingHardLinks } from './utils';
+import { debug, isDebug, replaceFileBreakingHardLinks } from './utils';
 import {
   extractClaudeJsFromNativeInstallation,
   repackNativeInstallation,
@@ -168,9 +168,14 @@ export const applyPatches = async (
 
   if (ccInstInfo.nativeInstallationPath) {
     const modified = Buffer.from(content, 'utf8');
+    // ~80 MB: only kept when debugging (--debug).
     const patchedPath = path.join(CONFIG_DIR, 'native-claudejs-patched.js');
-    fsSync.writeFileSync(patchedPath, modified);
-    debug(`Saved patched JS to ${patchedPath}`);
+    if (isDebug()) {
+      fsSync.writeFileSync(patchedPath, modified);
+      debug(`Saved patched JS to ${patchedPath}`);
+    } else {
+      fsSync.rmSync(patchedPath, { force: true });
+    }
 
     const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'tweakcc-face-'));
     const tempBinary = path.join(
