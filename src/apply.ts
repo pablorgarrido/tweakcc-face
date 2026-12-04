@@ -104,20 +104,37 @@ export const copilotPatches = (): FacePatch[] => [
   },
 ];
 
+// The first run of a freshly written ~380 MB binary can be slow: on Windows the
+// antivirus scans it in full (the patch invalidates its signature). 15s was not
+// enough on some machines, so allow a minute.
+const SANITY_CHECK_TIMEOUT_MS = 60000;
+
 const assertNativeBinaryStarts = (binaryPath: string) => {
+  const started = Date.now();
   const result = spawnSync(binaryPath, ['--version'], {
     encoding: 'utf8',
-    timeout: 15000,
+    timeout: SANITY_CHECK_TIMEOUT_MS,
   });
+  const elapsed = ((Date.now() - started) / 1000).toFixed(1);
   const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
   if (
     result.error ||
     result.status !== 0 ||
     /Expected CommonJS module|Bun v|TypeError/.test(output)
   ) {
+    const errno = result.error as NodeJS.ErrnoException | undefined;
+    const reason =
+      errno?.code === 'ETIMEDOUT'
+        ? `timed out after ${SANITY_CHECK_TIMEOUT_MS / 1000}s`
+        : errno
+          ? `could not run it: ${errno.code ?? ''} ${errno.message}`.trim()
+          : result.signal
+            ? `killed by ${result.signal} after ${elapsed}s`
+            : `exit code ${result.status} after ${elapsed}s`;
     const error = new Error(
-      `Patched native binary failed startup sanity check (${binaryPath}).\n` +
-        output.trim()
+      `Patched native binary failed startup sanity check (${binaryPath}): ` +
+        `${reason}.` +
+        (output.trim() ? `\n${output.trim()}` : '\n(no output)')
     );
     error.stack = error.message;
     throw error;
