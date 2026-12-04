@@ -47,9 +47,9 @@ Move-Item -LiteralPath (Join-Path $saida $tgz) $fixo
 $cc = (Get-PackageJson).supportedClaudeCode
 $url = "https://github.com/$origem/releases/latest/download/tweakcc-face.tgz"
 $notas = @"
-Verificado com o Claude Code $cc (instalacao nativa no Windows).
+Testado no Claude Code $cc (instalacao nativa no Windows).
 
-Instalar ou atualizar noutra maquina (Node.js 20+):
+Pra instalar ou atualizar em outra maquina (Node.js 20+):
 
 ``````powershell
 npm i -g $url
