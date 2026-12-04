@@ -59,4 +59,4 @@ tweakcc-face --face copilot
 & gh release create "v$Versao" $fixo -R $origem --target $branch --title "tweakcc-face $Versao" --notes $notas
 if ($LASTEXITCODE -ne 0) { throw 'gh release create falhou.' }
 Remove-Item -LiteralPath $saida -Recurse -Force
-Write-Host "Release v$Versao publicada. Noutra maquina:`n  npm i -g $url" -ForegroundColor Green
+Write-Host "Release v$Versao publicada. Em outra maquina:`n  npm i -g $url" -ForegroundColor Green
