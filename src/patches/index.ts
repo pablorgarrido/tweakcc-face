@@ -7,7 +7,7 @@
 //   (`,` `;` `}` `{`), never `\b` (which does not treat `$` as a word
 //   character). It can turn a 1.5 s search into 30 ms.
 
-export { showDiff, showPositionalDiff } from './patchDiffing';
+export { showDiff } from './patchDiffing';
 
 export interface LocationResult {
   startIndex: number;

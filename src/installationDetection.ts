@@ -14,7 +14,7 @@ import {
   resolveNixBinaryWrapper,
 } from './nativeInstallationLoader';
 import { CLIJS_SEARCH_PATHS, NATIVE_SEARCH_PATHS } from './installationPaths';
-import { CONFIG_FILE, updateConfigFile } from './config';
+import { CONFIG_FILE } from './config';
 import {
   ClaudeCodeInstallationInfo,
   FindInstallationOptions,
@@ -791,7 +791,6 @@ export async function findClaudeCodeInstallation(
   }
 
   // Interactive mode: return candidates for UI to handle
-  // The UI will call selectAndSaveInstallation() after user picks one
   return {
     // Return a special marker that indicates selection is needed
     // This is a workaround since we can't return candidates directly
@@ -814,27 +813,6 @@ export function getPendingCandidates(
     _pendingCandidates?: InstallationCandidate[];
   };
   return extended._pendingCandidates || null;
-}
-
-/**
- * Saves the user's installation selection to config and returns the installation info.
- */
-export async function selectAndSaveInstallation(
-  candidate: InstallationCandidate
-): Promise<ClaudeCodeInstallationInfo> {
-  debug(`Saving selected installation to config: ${candidate.path}`);
-
-  await updateConfigFile(config => {
-    config.ccInstallationPath = candidate.path;
-  });
-
-  // After selection, the source becomes 'config' since we saved it to ccInstallationPath
-  return toInstallationInfo(
-    candidate.path,
-    candidate.kind,
-    candidate.version,
-    'config'
-  );
 }
 
 /**
