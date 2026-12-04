@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tweakcc-face · manual rápido</title>
+<style>
+  :root {
+    --bg: #0d1117; --band: #161b22; --card: #11161d; --border: #262c36;
+    --blue: #4184f4; --lblue: #79b8ff; --purple: #8b32e8; --lpurple: #a371f7;
+    --green: #6fe0a0; --yellow: #e3b341; --red: #f85149;
+    --gray: #9198a1; --dim: #6e7681; --white: #f0f6fc;
+    --mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: #c9d1d9; font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: var(--lblue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, pre, .mono { font-family: var(--mono); font-size: 13px; }
+  code { background: var(--band); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; color: var(--white); }
+
+  header { border-bottom: 1px solid var(--border); background: linear-gradient(180deg, #121826, var(--bg)); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  .hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 32px; align-items: center; padding: 48px 0 40px; }
+  .hero h1 { margin: 0 0 8px; font-size: 34px; color: var(--white); letter-spacing: -.5px; }
+  .hero h1 span { color: var(--lpurple); }
+  .hero p { margin: 0 0 12px; color: var(--gray); font-size: 16px; }
+  .pill { display: inline-block; font-size: 12px; padding: 2px 10px; border-radius: 99px; border: 1px solid var(--border); color: var(--gray); margin-right: 6px; }
+  .pill.ok { color: var(--green); border-color: #2a5c43; }
+
+  nav { position: sticky; top: 0; z-index: 5; background: rgba(13,17,23,.92); backdrop-filter: blur(6px); border-bottom: 1px solid var(--border); }
+  nav .wrap { display: flex; gap: 22px; overflow-x: auto; padding-top: 10px; padding-bottom: 10px; }
+  nav a { color: var(--gray); font-size: 14px; white-space: nowrap; }
+  nav a:hover { color: var(--white); text-decoration: none; }
+
+  section { padding: 44px 0 8px; }
+  h2 { color: var(--white); font-size: 22px; margin: 0 0 6px; }
+  h2 .n { color: var(--blue); font-family: var(--mono); font-size: 15px; margin-right: 8px; }
+  h3 { color: var(--white); font-size: 16px; margin: 26px 0 10px; }
+  .lead { color: var(--gray); margin: 0 0 20px; }
+
+  /* terminal mock */
+  .term { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.45); overflow: hidden; }
+  .term .bar { background: var(--band); padding: 8px 12px; display: flex; gap: 6px; border-bottom: 1px solid var(--border); }
+  .term .bar i { width: 10px; height: 10px; border-radius: 50%; background: #30363d; display: block; }
+  .term pre { margin: 0; padding: 16px 18px; line-height: 1.45; color: var(--gray); white-space: pre; overflow-x: auto; }
+  .b { color: var(--blue); } .p { color: var(--purple); } .g { color: var(--green); } .w { color: var(--white); } .d { color: var(--dim); } .y { color: var(--yellow); } .r { color: var(--red); } .lp { color: var(--lpurple); }
+  .band { background: var(--band); display: inline-block; width: 100%; }
+  .tbody { padding: 16px 18px 0; }
+  .tbody pre { padding: 14px 0 16px; }
+  .welcome { display: flex; gap: 24px; align-items: center; border: 1px solid var(--border); border-radius: 8px; padding: 12px 18px; font-size: 13px; line-height: 1.35; }
+  .mascot { white-space: nowrap; }
+
+  /* cards & grids */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+  .card h4 { margin: 0 0 6px; color: var(--white); font-size: 15px; }
+  .card p { margin: 0; color: var(--gray); font-size: 14px; }
+  .card .tag { font-family: var(--mono); font-size: 12px; color: var(--lpurple); }
+
+  /* command table */
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--gray); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+  td.cmd { font-family: var(--mono); font-size: 13px; color: var(--white); overflow-wrap: anywhere; }
+  #comandos td:first-child { width: 30%; }
+  td.where { color: var(--dim); font-size: 13px; white-space: nowrap; }
+  .copy { cursor: pointer; border: 1px solid var(--border); background: var(--band); color: var(--gray); border-radius: 5px; font-size: 11px; padding: 1px 7px; margin-left: 8px; vertical-align: 1px; }
+  .copy:hover { color: var(--white); border-color: var(--blue); }
+
+  /* flows */
+  .flow { display: flex; flex-direction: column; align-items: stretch; gap: 0; max-width: 720px; }
+  .step { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .step .num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #1b2a45; color: var(--lblue); font: 600 13px var(--mono); }
+  .step b { color: var(--white); }
+  .step p { margin: 2px 0 0; color: var(--gray); font-size: 14px; }
+  .step.ok { border-color: #2a5c43; } .step.ok .num { background: #173527; color: var(--green); }
+  .step.bad { border-color: #5c2a2a; } .step.bad .num { background: #3a1a1a; color: var(--red); }
+  .step.ask { border-color: #5a4a1d; } .step.ask .num { background: #3a311a; color: var(--yellow); }
+  .arrow { height: 22px; margin-left: 27px; border-left: 2px solid var(--border); position: relative; }
+  .arrow::after { content: ""; position: absolute; left: -6px; bottom: -2px; border: 5px solid transparent; border-top-color: var(--border); }
+  .branch { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-left: 0; }
+  .branch .lbl { font: 600 12px var(--mono); margin: 0 0 6px 2px; }
+  .lbl.yes { color: var(--green); } .lbl.no { color: var(--red); }
+
+  .tabs { display: flex; gap: 6px; margin: 0 0 18px; flex-wrap: wrap; }
+  .tabs button { background: var(--band); color: var(--gray); border: 1px solid var(--border); border-radius: 99px; padding: 6px 14px; font: 14px system-ui, sans-serif; cursor: pointer; }
+  .tabs button.on { color: var(--white); border-color: var(--blue); background: #15213a; }
+  .panel { display: none; } .panel.on { display: block; }
+
+  /* tree */
+  .tree { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px; font-family: var(--mono); font-size: 13px; line-height: 1.75; overflow-x: auto; }
+  .tree .row { display: grid; grid-template-columns: 300px 1fr; gap: 12px; }
+  .tree .f { color: var(--white); white-space: pre; }
+  .tree .dir { color: var(--lblue); white-space: pre; }
+  .tree .c { color: var(--gray); font-family: system-ui, sans-serif; font-size: 13.5px; }
+  .tree .ours { color: var(--lpurple); }
+  .legend { font-size: 13px; color: var(--gray); margin-top: 10px; }
+  .legend span { margin-right: 18px; }
+
+  .note { border-left: 3px solid var(--yellow); background: #1a1710; padding: 10px 14px; border-radius: 0 8px 8px 0; color: #d6c48f; font-size: 14px; margin: 16px 0; }
+  .note.info { border-color: var(--blue); background: #101827; color: #a9c4f5; }
+
+  footer { border-top: 1px solid var(--border); margin-top: 48px; padding: 22px 0 40px; color: var(--dim); font-size: 13px; }
+
+  @media (max-width: 820px) {
+    .hero, .grid2, .grid3, .branch { grid-template-columns: 1fr; }
+    .tree .row { grid-template-columns: 1fr; gap: 0; margin-bottom: 6px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap hero">
+    <div>
+      <h1>tweakcc-<span>face</span></h1>
+      <p>Deixa o Claude Code com o visual do GitHub Copilot CLI. Só muda a aparência: prompts, comportamento e comandos continuam iguais.</p>
+      <p style="margin-bottom:16px">Este manual mostra, em poucos minutos, <b style="color:var(--white)">como funciona</b>, <b style="color:var(--white)">o que tem em cada pasta</b> e <b style="color:var(--white)">qual comando rodar em cada situação</b>.</p>
+      <span class="pill ok">testado no Claude Code 2.1.336</span><span class="pill">Windows · binário nativo</span><span class="pill">Node.js 20+</span>
+    </div>
+    <div class="term" aria-label="Exemplo do visual Copilot no terminal">
+      <div class="bar"><i></i><i></i><i></i></div>
+<div class="tbody">
+<div class="welcome">
+  <div class="mascot mono"><span class="b">╭──╮ ╭──╮</span><br><span class="b">╰──╯ ╰──╯</span><br><span class="p">█</span> <span class="g">▌</span>&nbsp;&nbsp;&nbsp;<span class="g">▐</span> <span class="p">█</span><br><span class="p">▀▀▀▀▀▀▀▀▀</span></div>
+  <div class="mono"><span class="w">Sonnet v5.5 uses AI.</span><br><span class="d">Check for mistakes.</span></div>
+</div>
+<pre><span class="band"><span class="b">❯</span> <span class="w">refatora o parser de datas</span>                     </span>
+
+<span class="w">_</span> <span class="lp">Trabalhando…</span>
+
+<span class="b">❯</span> <span class="d">│</span>
+<span class="lp">⏵⏵ bypass permissions on</span></pre>
+</div>
+    </div>
+  </div>
+</header>
+
+<nav><div class="wrap">
+  <a href="#comandos">Comandos</a>
+  <a href="#fluxos">Fluxos</a>
+  <a href="#como">Como funciona</a>
+  <a href="#estrutura">Estrutura</a>
+  <a href="#maquina">Na máquina</a>
+  <a href="#problemas">Problemas</a>
+</div></nav>
+
+<main class="wrap">
+
+<!-- ============================================================ -->
+<section id="comandos">
+  <h2><span class="n">01</span>Comandos</h2>
+  <p class="lead">Quase sempre você só vai precisar da primeira linha de cada grupo. Feche as sessões do Claude Code antes de aplicar ou voltar: no Windows não dá pra substituir um executável em uso.</p>
+
+  <table>
+    <thead><tr><th>Quero…</th><th>Comando</th><th>Onde</th></tr></thead>
+    <tbody>
+      <tr><td><b style="color:var(--white)">Aplicar o visual</b> (completo, com backup)</td><td class="cmd">.\face\cara.ps1 -Acao Aplicar</td><td class="where">repositório</td></tr>
+      <tr><td><b style="color:var(--white)">Voltar ao original</b> (completo)</td><td class="cmd">.\face\cara.ps1 -Acao Reverter</td><td class="where">repositório</td></tr>
+      <tr><td>Aplicar só o binário + theme</td><td class="cmd">tweakcc-face --face copilot</td><td class="where">qualquer lugar</td></tr>
+      <tr><td>Voltar só o binário + theme</td><td class="cmd">tweakcc-face --face original</td><td class="where">qualquer lugar</td></tr>
+      <tr><td>Escolher num menu</td><td class="cmd">tweakcc-face</td><td class="where">qualquer lugar</td></tr>
+      <tr><td><b style="color:var(--white)">O visual sumiu depois de um update</b></td><td class="cmd">.\face\atualizar.ps1</td><td class="where">repositório</td></tr>
+      <tr><td>Publicar uma versão pras outras máquinas</td><td class="cmd">.\face\release.ps1</td><td class="where">repositório</td></tr>
+      <tr><td><b style="color:var(--white)">Instalar/atualizar em outra máquina</b></td><td class="cmd">npm i -g https://github.com/pablorgarrido/tweakcc-face/releases/latest/download/tweakcc-face.tgz</td><td class="where">outra máquina</td></tr>
+      <tr><td>Visual completo em outra máquina</td><td class="cmd">&amp; "$(npm root -g)\tweakcc-face\face\cara.ps1" -Acao Aplicar</td><td class="where">outra máquina</td></tr>
+      <tr><td>Build / testes / lint</td><td class="cmd">npx -y pnpm@10 build · test · lint</td><td class="where">repositório</td></tr>
+      <tr><td>Ver o diff de cada patch</td><td class="cmd">tweakcc-face --face copilot -v</td><td class="where">qualquer lugar</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note info"><b>cara.ps1 ou tweakcc-face?</b> O <code>tweakcc-face</code> faz o principal: patch no binário e theme. O <code>cara.ps1</code> chama o <code>tweakcc-face</code> e ainda instala a status line e o color scheme do Windows Terminal, guardando um backup de tudo conferido por SHA-256. Na sua máquina, prefira o <code>cara.ps1</code>.</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="fluxos">
+  <h2><span class="n">02</span>Fluxos</h2>
+  <p class="lead">O que acontece, passo a passo, em cada situação.</p>
+
+  <div class="tabs" role="tablist">
+    <button class="on" data-tab="f-aplicar">Aplicar</button>
+    <button data-tab="f-reverter">Voltar ao original</button>
+    <button data-tab="f-update">Depois de um update</button>
+    <button data-tab="f-release">Release e outra máquina</button>
+  </div>
+
+  <!-- aplicar -->
+  <div class="panel on" id="f-aplicar">
+    <div class="flow">
+      <div class="step"><div class="num">1</div><div><b>Confere se o Claude Code está fechado</b><p><code>cara.ps1</code> para se achar alguma sessão aberta. Se o Claude Code foi atualizado desde a última aplicação, repõe primeiro o estado original.</p></div></div>
+      <div class="arrow"></div>
+      <div class="step"><div class="num">2</div><div><b>Faz backup de tudo que vai mudar</b><p><code>claude.exe</code>, <code>settings.json</code>, status line, theme e fragment do Windows Terminal vão pra <code>%LOCALAPPDATA%\tweakcc-face-backup</code>, cada um conferido por SHA-256.</p></div></div>
+      <div class="arrow"></div>
+      <div class="step"><div class="num">3</div><div><b>Extrai o JavaScript de dentro do binário</b><p>Sempre a partir do backup original em <code>~/.tweakcc/native-binary.backup</code>, nunca de um binário já patcheado.</p></div></div>
+      <div class="arrow"></div>
+      <div class="step"><div class="num">4</div><div><b>Roda os 9 patches</b><p>Cada patch procura um trecho do código com regex e troca. Se <b>qualquer um</b> falhar, nada é gravado.</p></div></div>
+      <div class="arrow"></div>
+      <div class="step"><div class="num">5</div><div><b>Reempacota e testa</b><p>Monta o binário novo numa pasta temporária e roda <code>claude --version</code> nele. Só se passar é que ele substitui o <code>claude.exe</code>.</p></div></div>
+      <div class="arrow"></div>
+      <div class="step"><div class="num">6</div><div><b>Theme, status line e Windows Terminal</b><p>Grava o theme <code>copilot-face</code>, seleciona no <code>settings.json</code>, salva o estado em <code>~/.tweakcc/face.json</code> e instala a status line e o color scheme.</p></div></div>
+      <div class="arrow"></div>
+      <div class="step ok"><div class="num">✓</div><div><b>Abra uma sessão nova do Claude Code</b><p>Se algo deu errado em qualquer passo, o <code>cara.ps1</code> desfaz tudo e confere que voltou igual ao original.</p></div></div>
+    </div>
+  </div>
+
+  <!-- reverter -->
+  <div class="panel" id="f-reverter">
+    <div class="flow">
+      <div class="step"><div class="num">1</div><div><b><code>.\face\cara.ps1 -Acao Reverter</code></b><p>Lê o manifesto do backup e repõe cada arquivo como estava antes de aplicar.</p></div></div>
+      <div class="arrow"></div>
+      <div class="step"><div class="num">2</div><div><b>Confere por SHA-256</b><p>Cada arquivo reposto tem que bater com o hash original. Se você mexeu no <code>settings.json</code> depois de aplicar, essa versão fica guardada em <code>antes-de-reverter</code>.</p></div></div>
+      <div class="arrow"></div>
+      <div class="step ok"><div class="num">✓</div><div><b>Claude Code original</b><p>Se o Claude Code já tinha sido atualizado, o update já tinha tirado o visual: o <code>claude.exe</code> novo é mantido e só o resto volta.</p></div></div>
+    </div>
+  </div>
+
+  <!-- update -->
+  <div class="panel" id="f-update">
+    <p class="lead" style="margin-top:-6px">Todo update do Claude Code troca o binário e leva os patches embora (o theme continua). Nada roda sozinho: quando perceber que o visual sumiu, rode <code>.\face\atualizar.ps1</code>.</p>
+    <div class="flow">
+      <div class="step"><div class="num">1</div><div><b>Tenta aplicar com o código atual</b><p>Build + <code>cara.ps1</code>. Na maioria dos updates, isso já resolve.</p></div></div>
+      <div class="arrow"></div>
+      <div class="branch">
+        <div><div class="lbl yes">funcionou</div><div class="step ok"><div class="num">✓</div><div><b>Pronto</b><p>Nada mudou no repositório.</p></div></div></div>
+        <div><div class="lbl no">algum patch falhou</div><div class="step"><div class="num">2</div><div><b>Busca correção no original</b><p><code>git fetch upstream</code> (skrabe/tweakcc-fixed) e traz o que mudou desde o commit salvo em <code>face/upstream-base.txt</code>: os arquivos em comum e as dependências novas. Arquivos com conflito são pulados.</p></div></div></div>
+      </div>
+      <div class="arrow" style="margin-left:calc(50% + 33px)"></div>
+      <div class="branch">
+        <div></div>
+        <div><div class="step"><div class="num">3</div><div><b>Build, lint, testes e aplica de novo</b></div></div></div>
+      </div>
+      <div class="arrow" style="margin-left:calc(50% + 33px)"></div>
+      <div class="branch">
+        <div><div class="lbl yes">funcionou</div><div class="step ask"><div class="num">?</div><div><b>Pergunta antes de gravar</b><p>Mostra o diff e pergunta: commit? push? release nova?</p></div></div></div>
+        <div><div class="lbl no">ainda falha</div><div class="step bad"><div class="num">✗</div><div><b>Desfaz tudo</b><p>O repositório volta como estava e o Claude Code fica original. O script mostra quais patches falharam.</p></div></div></div>
+      </div>
+    </div>
+    <div class="note"><b>Quando o original não ajuda:</b> os patches <code>face-welcome</code>, <code>face-bypass-color</code> e <code>face-user-pointer-color</code> foram criados aqui e não existem no skrabe/tweakcc-fixed. Se for um deles que quebrou, a correção é feita neste repositório (por exemplo, abrindo o Claude Code aqui e pedindo pra ajustar). Também pode acontecer de o original ainda não ter acompanhado a versão nova: aí é só esperar e rodar de novo depois.</div>
+  </div>
+
+  <!-- release -->
+  <div class="panel" id="f-release">
+    <div class="grid2">
+      <div>
+        <h3 style="margin-top:0">Nesta máquina: publicar</h3>
+        <div class="flow">
+          <div class="step"><div class="num">1</div><div><b><code>.\face\release.ps1</code></b><p>Exige o repositório sem alterações pendentes.</p></div></div>
+          <div class="arrow"></div>
+          <div class="step"><div class="num">2</div><div><b>Lint + testes</b><p>Se a versão atual já tem release, sobe o patch (0.1.0 → 0.1.1) e faz commit.</p></div></div>
+          <div class="arrow"></div>
+          <div class="step"><div class="num">3</div><div><b>Build + <code>npm pack</code></b><p>Gera o pacote com <code>dist/</code> e os arquivos de <code>face/</code> usados na instalação.</p></div></div>
+          <div class="arrow"></div>
+          <div class="step ok"><div class="num">✓</div><div><b>Release no GitHub</b><p>Anexa como <code>tweakcc-face.tgz</code>, nome fixo, então o link <code>latest</code> sempre aponta pra última.</p></div></div>
+        </div>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Na outra máquina: instalar</h3>
+        <div class="flow">
+          <div class="step"><div class="num">1</div><div><b>Node.js 20+ e Claude Code instalados</b></div></div>
+          <div class="arrow"></div>
+          <div class="step"><div class="num">2</div><div><b>Instala o pacote</b><p><code>npm i -g https://github.com/pablorgarrido/tweakcc-face/releases/latest/download/tweakcc-face.tgz</code></p></div></div>
+          <div class="arrow"></div>
+          <div class="step"><div class="num">3</div><div><b>Aplica</b><p><code>tweakcc-face --face copilot</code>, ou o <code>cara.ps1</code> do pacote pro visual completo.</p></div></div>
+          <div class="arrow"></div>
+          <div class="step ok"><div class="num">↻</div><div><b>Pra atualizar</b><p>O mesmo <code>npm i -g</code> e aplica de novo.</p></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="como">
+  <h2><span class="n">03</span>Como funciona</h2>
+  <p class="lead">O visual tem três partes, cada uma num lugar diferente.</p>
+  <div class="grid3">
+    <div class="card"><span class="tag">binário · 9 patches</span><h4>O que o theme não alcança</h4><p>Welcome box, spinner, input sem borda, cor do <code>❯</code> e do "bypass permissions". O JavaScript do Claude Code é extraído do <code>claude.exe</code>, alterado e reempacotado. Some a cada update.</p></div>
+    <div class="card"><span class="tag">theme nativo</span><h4>As cores</h4><p>Um custom theme do próprio Claude Code em <code>~/.claude/themes/copilot-face.json</code>, ativo via <code>"theme": "custom:copilot-face"</code>. Sobrevive aos updates.</p></div>
+    <div class="card"><span class="tag">fora do Claude Code</span><h4>Terminal e status line</h4><p>Fundo <code>#0d1117</code> via fragment do Windows Terminal e a status line (modelo, pasta, branch). Instalados pelo <code>cara.ps1</code>.</p></div>
+  </div>
+
+  <h3>Os 9 patches</h3>
+  <table>
+    <thead><tr><th>Patch</th><th>O que faz</th><th>Vem de</th></tr></thead>
+    <tbody>
+      <tr><td class="cmd">thinking-verbs</td><td>Troca os verbos do spinner por "Trabalhando" (ou o texto de <code>face/spinner.local.txt</code>)</td><td>original</td></tr>
+      <tr><td class="cmd">thinker-symbol-chars</td><td>Símbolo do spinner vira um <code>_</code> piscando</td><td>original</td></tr>
+      <tr><td class="cmd">thinker-symbol-width</td><td>Largura do símbolo</td><td>original</td></tr>
+      <tr><td class="cmd">thinker-symbol-mirror</td><td>Desliga o efeito de espelhar a animação</td><td>original</td></tr>
+      <tr><td class="cmd">input-box-border</td><td>Tira a borda da caixa de input</td><td>original</td></tr>
+      <tr><td class="cmd">input-chevron-color</td><td><code>❯</code> do input em azul</td><td>original</td></tr>
+      <tr><td class="cmd ours" style="color:var(--lpurple)">face-welcome</td><td>Welcome box com mascote, "Modelo vX uses AI." e "Getting started"</td><td style="color:var(--lpurple)">só aqui</td></tr>
+      <tr><td class="cmd" style="color:var(--lpurple)">face-bypass-color</td><td>"bypass permissions on" em roxo em vez de vermelho</td><td style="color:var(--lpurple)">só aqui</td></tr>
+      <tr><td class="cmd" style="color:var(--lpurple)">face-user-pointer-color</td><td><code>❯</code> azul nas suas mensagens</td><td style="color:var(--lpurple)">só aqui</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Redes de segurança</h3>
+  <div class="grid2">
+    <div class="card"><h4>Tudo ou nada</h4><p>Se um patch falha, nenhum é gravado. O Claude Code nunca fica pela metade.</p></div>
+    <div class="card"><h4>Teste antes de trocar</h4><p>O binário novo precisa responder <code>--version</code> antes de substituir o original.</p></div>
+    <div class="card"><h4>Backup sempre limpo</h4><p>O patch deixa um marcador (<code>__tweakcc</code>) no binário. Um binário com esse marcador nunca é aceito como backup.</p></div>
+    <div class="card"><h4>Backup conferido</h4><p>O <code>cara.ps1</code> confere cada arquivo por SHA-256 ao guardar e ao repor.</p></div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="estrutura">
+  <h2><span class="n">04</span>Estrutura do repositório</h2>
+  <p class="lead">O que cada arquivo faz. Em roxo, o que foi criado neste projeto; o resto veio do tweakcc-fixed.</p>
+  <div class="tree">
+    <div class="row"><span class="dir">face/</span><span class="c">Scripts do dia a dia e arquivos instalados junto com o visual</span></div>
+    <div class="row"><span class="f ours">├─ cara.ps1</span><span class="c">Aplica / reverte o visual completo, com backup SHA-256</span></div>
+    <div class="row"><span class="f ours">├─ atualizar.ps1</span><span class="c">Rodar depois de um update do Claude Code (busca correções no original)</span></div>
+    <div class="row"><span class="f ours">├─ release.ps1</span><span class="c">Publica uma release no GitHub com o <code>tweakcc-face.tgz</code></span></div>
+    <div class="row"><span class="f ours">├─ dev.ps1</span><span class="c">Funções usadas pelos dois scripts acima (pnpm, git, perguntas)</span></div>
+    <div class="row"><span class="f ours">├─ upstream-base.txt</span><span class="c">Commit do original no último sync</span></div>
+    <div class="row"><span class="f ours">├─ statusline-command.sh</span><span class="c">Status line: modelo, pasta, branch</span></div>
+    <div class="row"><span class="f ours">├─ windows-terminal-copilot.json</span><span class="c">Color scheme do Windows Terminal (fundo <code>#0d1117</code>)</span></div>
+    <div class="row"><span class="f ours">└─ spinner.local.txt</span><span class="c">Seu texto do spinner (fora do git)</span></div>
+    <div class="row"><span class="dir">src/</span><span class="c">Código TypeScript do <code>tweakcc-face</code></span></div>
+    <div class="row"><span class="f">├─ index.ts</span><span class="c">Entrada: garante memória suficiente e carrega o <code>main</code></span></div>
+    <div class="row"><span class="f ours">├─ main.ts</span><span class="c">CLI: <code>--face</code>, <code>--restore</code>, menu</span></div>
+    <div class="row"><span class="f ours">├─ apply.ts</span><span class="c">Lista dos 9 patches; extrai, aplica, reempacota e testa</span></div>
+    <div class="row"><span class="f ours">├─ faces.ts</span><span class="c">Paleta, theme nativo, <code>face.json</code></span></div>
+    <div class="row"><span class="f">├─ config.ts</span><span class="c">Pasta <code>~/.tweakcc</code> e caminhos dos backups</span></div>
+    <div class="row"><span class="f">├─ startup.ts</span><span class="c">Acha a instalação e faz o backup na primeira vez</span></div>
+    <div class="row"><span class="f">├─ installation*.ts</span><span class="c">Detecção da instalação, caminhos e backup/restauração</span></div>
+    <div class="row"><span class="f">├─ nativeInstallation*.ts</span><span class="c">Lê e reempacota o binário Bun (via <code>node-lief</code>)</span></div>
+    <div class="row"><span class="f">├─ virtualBundle.ts · nativeTextAssets.ts</span><span class="c">Junta os ~1.400 módulos do Claude Code num texto só pros patches</span></div>
+    <div class="row"><span class="f">├─ patchMarkers.ts</span><span class="c">Detecta se um binário já tem patch</span></div>
+    <div class="row"><span class="f">├─ utils.ts · types.ts · …</span><span class="c">Utilitários e tipos</span></div>
+    <div class="row"><span class="dir">└─ patches/</span><span class="c">Os patches</span></div>
+    <div class="row"><span class="f ours">   ├─ faceCopilot.ts</span><span class="c">welcome, bypass e cor do <code>❯</code></span></div>
+    <div class="row"><span class="f">   ├─ thinking*.ts · thinker*.ts</span><span class="c">Spinner</span></div>
+    <div class="row"><span class="f">   ├─ input*.ts</span><span class="c">Input</span></div>
+    <div class="row"><span class="f">   └─ index.ts</span><span class="c">Roda a lista de patches e junta os resultados</span></div>
+    <div class="row"><span class="dir">docs/manual.html</span><span class="c">Este manual</span></div>
+    <div class="row"><span class="f">package.json</span><span class="c">Versão, <code>supportedClaudeCode</code>, dependências e o que entra no pacote</span></div>
+  </div>
+  <div class="legend"><span style="color:var(--lpurple)">■ criado neste projeto</span><span style="color:var(--white)">■ veio do tweakcc-fixed</span></div>
+
+  <h3>Branches e remotes</h3>
+  <table>
+    <tbody>
+      <tr><td class="cmd">origin</td><td><a href="https://github.com/pablorgarrido/tweakcc-face">pablorgarrido/tweakcc-face</a>: seu repositório. A branch de trabalho é a <code>slim</code>.</td></tr>
+      <tr><td class="cmd">upstream</td><td><a href="https://github.com/skrabe/tweakcc-fixed">skrabe/tweakcc-fixed</a>: o original, de onde o <code>atualizar.ps1</code> puxa as correções.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============================================================ -->
+<section id="maquina">
+  <h2><span class="n">05</span>Onde as coisas ficam na máquina</h2>
+  <table>
+    <thead><tr><th>Caminho</th><th>O que é</th></tr></thead>
+    <tbody>
+      <tr><td class="cmd">~\.local\bin\claude.exe</td><td>O Claude Code, que recebe os patches</td></tr>
+      <tr><td class="cmd">~\.tweakcc\native-binary.backup</td><td>Cópia original do binário. Toda aplicação parte daqui</td></tr>
+      <tr><td class="cmd">~\.tweakcc\face.json</td><td>Visual ativo, theme anterior, cores da status line e texto do spinner</td></tr>
+      <tr><td class="cmd">~\.tweakcc\config.json</td><td>Estado interno (versão com backup, se há patch aplicado)</td></tr>
+      <tr><td class="cmd">~\.claude\themes\copilot-face.json</td><td>O theme com as cores</td></tr>
+      <tr><td class="cmd">~\.claude\settings.json</td><td>Onde o theme é selecionado (cópia em <code>settings.json.tweakcc-face.bak</code>)</td></tr>
+      <tr><td class="cmd">~\.claude\statusline-command.sh</td><td>Status line instalada pelo <code>cara.ps1</code></td></tr>
+      <tr><td class="cmd">%LOCALAPPDATA%\tweakcc-face-backup\</td><td>Backup do <code>cara.ps1</code> com <code>manifesto.json</code> (hashes)</td></tr>
+      <tr><td class="cmd">%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\tweakcc-face\</td><td>Color scheme do Windows Terminal</td></tr>
+    </tbody>
+  </table>
+  <div class="note info">Pra testar sem mexer na instalação de verdade, aponte <code>TWEAKCC_CC_INSTALLATION_PATH</code>, <code>TWEAKCC_CONFIG_DIR</code> e <code>CLAUDE_CONFIG_DIR</code> pra uma cópia do <code>claude.exe</code> e pastas temporárias.</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="problemas">
+  <h2><span class="n">06</span>Problemas comuns</h2>
+  <div class="grid2">
+    <div class="card"><h4>"Há sessões do Claude Code abertas"</h4><p>Feche todas, inclusive as do VS Code, e rode de novo. O Windows não deixa trocar um <code>.exe</code> em uso.</p></div>
+    <div class="card"><h4>O visual sumiu</h4><p>Foi um update do Claude Code. Rode <code>.\face\atualizar.ps1</code>.</p></div>
+    <div class="card"><h4>"A cara já foi aplicada"</h4><p>O <code>cara.ps1</code> já aplicou nesta versão. Pra aplicar de novo (ex.: mudou o spinner), rode <code>-Acao Reverter</code> e depois <code>-Acao Aplicar</code>.</p></div>
+    <div class="card"><h4>"N face patch(es) failed"</h4><p>O Claude Code mudou o código que o patch procura. Nada foi gravado. Rode <code>.\face\atualizar.ps1</code>. Se o patch for <code>face-*</code>, precisa ajustar aqui.</p></div>
+    <div class="card"><h4>"Falta o build"</h4><p>Rode <code>npx -y pnpm@10 install</code> e <code>npx -y pnpm@10 build</code> no repositório.</p></div>
+    <div class="card"><h4>Cores certas, mas fundo errado</h4><p>No Windows Terminal, escolha o color scheme <b>Copilot (tweakcc-face)</b> no perfil que você usa.</p></div>
+  </div>
+</section>
+
+</main>
+
+<footer><div class="wrap">
+  tweakcc-face · fork do <a href="https://github.com/skrabe/tweakcc-fixed">skrabe/tweakcc-fixed</a>, que vem do <a href="https://github.com/Piebald-AI/tweakcc">Piebald-AI/tweakcc</a> · MIT · Inspirado no GitHub Copilot CLI, não oficial.
+</div></footer>
+
+<script>
+  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === b.dataset.tab));
+  }));
+  document.querySelectorAll('td.cmd').forEach(td => {
+    if (!td.closest('#comandos')) return;
+    const btn = document.createElement('button');
+    btn.className = 'copy'; btn.textContent = 'copiar';
+    btn.addEventListener('click', () => {
+      navigator.clipboard.writeText(td.firstChild.textContent.trim());
+      btn.textContent = 'copiado'; setTimeout(() => btn.textContent = 'copiar', 1200);
+    });
+    td.appendChild(btn);
+  });
+</script>
+</body>
+</html>
