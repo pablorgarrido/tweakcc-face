@@ -2,7 +2,7 @@
 
 Você é um agente de IA (provavelmente rodando dentro do Claude Code) e o usuário apontou este arquivo. O objetivo é deixar o **tweakcc-face** instalado e o visual Copilot aplicado no Claude Code desta máquina. Siga os passos na ordem, confira cada um e fale com o usuário em português do Brasil.
 
-Visão geral do projeto: `README.md`. Manual visual com fluxos e estrutura: `docs/manual.html`.
+Visão geral do projeto: `README.md`. Manual visual com fluxos e estrutura: `docs/manual.html` (online em https://pablorgarrido.github.io/tweakcc-face/manual.html).
 
 ## O que o projeto faz (resumo)
 

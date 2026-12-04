@@ -6,7 +6,7 @@ Deixa o Claude Code com o visual do GitHub Copilot CLI: welcome box com mascote,
 
 Testado no Claude Code **2.1.336** (instalação nativa no Windows): todos os patches aplicam e o binário patcheado roda normalmente. Instalações via npm também funcionam.
 
-📖 **[Manual rápido](docs/manual.html)** (fluxos, estrutura e comandos; baixe e abra no browser) · 🤖 **[ai-instruction.md](ai-instruction.md)**: aponte esse arquivo pra um agente de IA e ele deixa tudo funcionando na máquina.
+📖 **[Manual rápido](https://pablorgarrido.github.io/tweakcc-face/manual.html)** (fluxos, estrutura e comandos) · 🤖 **[ai-instruction.md](ai-instruction.md)**: aponte esse arquivo pra um agente de IA e ele deixa tudo funcionando na máquina.
 
 ## O que muda
 
