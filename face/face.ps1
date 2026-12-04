@@ -1,8 +1,8 @@
 # Aplica ou reverte a cara Copilot, com uma copia de seguranca verificada por SHA-256.
-#   cara.ps1 -Acao Aplicar | Reverter
+#   face.ps1 -Action Apply | Revert
 param(
-    [Parameter(Mandatory)][ValidateSet('Aplicar', 'Reverter')][string]$Acao,
-    [switch]$SemPausa
+    [Parameter(Mandatory)][ValidateSet('Apply', 'Revert')][string]$Action,
+    [switch]$NoPause
 )
 $ErrorActionPreference = 'Stop'
 
@@ -95,7 +95,7 @@ try {
     $sessoes = Get-SessoesAbertas
     $m = if (Test-Path -LiteralPath $manifestFile) { Get-Content -LiteralPath $manifestFile -Raw | ConvertFrom-Json }
 
-    if ($Acao -eq 'Aplicar') {
+    if ($Action -eq 'Apply') {
         $node = Find-Node
         $env:PATH = "$(Split-Path $node -Parent);$env:PATH"
         if (-not (Test-Path -LiteralPath (Join-Path $repo 'dist\index.mjs'))) { throw "Falta o build. Rode 'npx -y pnpm@10 build' em $repo" }
@@ -160,5 +160,5 @@ try {
     Write-Host "`nERRO: $_" -ForegroundColor Red
     $codigo = 1
 }
-if (-not $SemPausa) { Read-Host "`nEnter para fechar" | Out-Null }
+if (-not $NoPause) { Read-Host "`nEnter para fechar" | Out-Null }
 exit $codigo

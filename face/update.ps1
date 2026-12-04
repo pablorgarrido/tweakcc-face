@@ -1,8 +1,8 @@
 # Volta a por a cara Copilot depois de uma atualizacao do Claude Code.
-#   atualizar.ps1
+#   update.ps1
 #
 # Corre-se a mao, quando a cara desaparece (cada atualizacao do Claude Code a tira).
-#  1. Tenta aplicar a cara (cara.ps1). Se resultar, acabou.
+#  1. Tenta aplicar a cara (face.ps1). Se resultar, acabou.
 #  2. Se algum patch falhar, vai buscar ao projeto original (skrabe/tweakcc-fixed,
 #     remote "upstream") o que ele mudou desde a ultima sincronizacao, so nos
 #     ficheiros que este projeto partilha com ele (os que chocam com as mudancas
@@ -11,7 +11,7 @@
 #     para o GitHub e se publica uma release nova. Se nao resultar, desfaz tudo.
 # Os patches "face-*" so existem aqui: o original nao os corrige. Se forem eles
 # a falhar, abra o Claude Code neste repositorio e peca para os ajustar.
-param([switch]$SemPausa)
+param([switch]$NoPause)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 . (Join-Path $PSScriptRoot 'dev.ps1')
@@ -22,7 +22,7 @@ $manifesto = Join-Path $env:LOCALAPPDATA 'tweakcc-face-backup\manifesto.json'
 $baseFile = Join-Path $PSScriptRoot 'upstream-base.txt'
 
 function Invoke-Cara {
-    & (Join-Path $PSScriptRoot 'cara.ps1') -Acao Aplicar -SemPausa
+    & (Join-Path $PSScriptRoot 'face.ps1') -Action Apply -NoPause
     $LASTEXITCODE -eq 0
 }
 
@@ -133,6 +133,6 @@ try {
     Write-Host "`nERRO: $_" -ForegroundColor Red
     $codigo = 1
 } finally {
-    if (-not $SemPausa) { Read-Host "`nEnter para fechar" | Out-Null }
+    if (-not $NoPause) { Read-Host "`nEnter para fechar" | Out-Null }
 }
 exit $codigo

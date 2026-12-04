@@ -9,7 +9,7 @@
   },
   "files": [
     "dist/*.mjs",
-    "face/cara.ps1",
+    "face/face.ps1",
     "face/statusline-command.sh",
     "face/windows-terminal-copilot.json"
   ],

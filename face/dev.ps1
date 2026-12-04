@@ -1,10 +1,10 @@
-# Funcoes partilhadas por atualizar.ps1 e release.ps1 (desenvolvimento, nao vai no pacote).
+# Funcoes partilhadas por update.ps1 e release.ps1 (desenvolvimento, nao vai no pacote).
 
 $PnpmVersao = '10.34.9'
 
 function Invoke-Pnpm {
     $env:CI = 'true'   # sem isto o pnpm pergunta antes de limpar node_modules
-    # Com CI=true o install exige o lockfile em dia; o atualizar.ps1 muda dependencias.
+    # Com CI=true o install exige o lockfile em dia; o update.ps1 muda dependencias.
     [string[]]$todos = $args
     if ($args[0] -eq 'install') { $todos += '--no-frozen-lockfile' }
     & npx -y "pnpm@$PnpmVersao" @todos

@@ -158,21 +158,21 @@
   <table>
     <thead><tr><th>Quero…</th><th>Comando</th><th>Onde</th></tr></thead>
     <tbody>
-      <tr><td><b style="color:var(--white)">Aplicar o visual</b> (completo, com backup)</td><td class="cmd">.\face\cara.ps1 -Acao Aplicar</td><td class="where">repositório</td></tr>
-      <tr><td><b style="color:var(--white)">Voltar ao original</b> (completo)</td><td class="cmd">.\face\cara.ps1 -Acao Reverter</td><td class="where">repositório</td></tr>
+      <tr><td><b style="color:var(--white)">Aplicar o visual</b> (completo, com backup)</td><td class="cmd">.\face\face.ps1 -Action Apply</td><td class="where">repositório</td></tr>
+      <tr><td><b style="color:var(--white)">Voltar ao original</b> (completo)</td><td class="cmd">.\face\face.ps1 -Action Revert</td><td class="where">repositório</td></tr>
       <tr><td>Aplicar só o binário + theme</td><td class="cmd">tweakcc-face --face copilot</td><td class="where">qualquer lugar</td></tr>
       <tr><td>Voltar só o binário + theme</td><td class="cmd">tweakcc-face --face original</td><td class="where">qualquer lugar</td></tr>
       <tr><td>Escolher num menu</td><td class="cmd">tweakcc-face</td><td class="where">qualquer lugar</td></tr>
-      <tr><td><b style="color:var(--white)">O visual sumiu depois de um update</b></td><td class="cmd">.\face\atualizar.ps1</td><td class="where">repositório</td></tr>
+      <tr><td><b style="color:var(--white)">O visual sumiu depois de um update</b></td><td class="cmd">.\face\update.ps1</td><td class="where">repositório</td></tr>
       <tr><td>Publicar uma versão pras outras máquinas</td><td class="cmd">.\face\release.ps1</td><td class="where">repositório</td></tr>
       <tr><td><b style="color:var(--white)">Instalar/atualizar em outra máquina</b></td><td class="cmd">npm i -g https://github.com/pablorgarrido/tweakcc-face/releases/latest/download/tweakcc-face.tgz</td><td class="where">outra máquina</td></tr>
-      <tr><td>Visual completo em outra máquina</td><td class="cmd">&amp; "$(npm root -g)\tweakcc-face\face\cara.ps1" -Acao Aplicar</td><td class="where">outra máquina</td></tr>
+      <tr><td>Visual completo em outra máquina</td><td class="cmd">&amp; "$(npm root -g)\tweakcc-face\face\face.ps1" -Action Apply</td><td class="where">outra máquina</td></tr>
       <tr><td>Build / testes / lint</td><td class="cmd">npx -y pnpm@10 build · test · lint</td><td class="where">repositório</td></tr>
       <tr><td>Ver o diff de cada patch</td><td class="cmd">tweakcc-face --face copilot -v</td><td class="where">qualquer lugar</td></tr>
     </tbody>
   </table>
 
-  <div class="note info"><b>cara.ps1 ou tweakcc-face?</b> O <code>tweakcc-face</code> faz o principal: patch no binário e theme. O <code>cara.ps1</code> chama o <code>tweakcc-face</code> e ainda instala a status line e o color scheme do Windows Terminal, guardando um backup de tudo conferido por SHA-256. Na sua máquina, prefira o <code>cara.ps1</code>.</div>
+  <div class="note info"><b>face.ps1 ou tweakcc-face?</b> O <code>tweakcc-face</code> faz o principal: patch no binário e theme. O <code>face.ps1</code> chama o <code>tweakcc-face</code> e ainda instala a status line e o color scheme do Windows Terminal, guardando um backup de tudo conferido por SHA-256. Na sua máquina, prefira o <code>face.ps1</code>.</div>
 </section>
 
 <!-- ============================================================ -->
@@ -202,14 +202,14 @@
       <div class="arrow"></div>
       <div class="step"><div class="num">6</div><div><b>Theme, status line e Windows Terminal</b><p>Grava o theme <code>copilot-face</code>, seleciona no <code>settings.json</code>, salva o estado em <code>~/.tweakcc/face.json</code> e instala a status line e o color scheme.</p></div></div>
       <div class="arrow"></div>
-      <div class="step ok"><div class="num">✓</div><div><b>Abra uma sessão nova do Claude Code</b><p>Se algo deu errado em qualquer passo, o <code>cara.ps1</code> desfaz tudo e confere que voltou igual ao original.</p></div></div>
+      <div class="step ok"><div class="num">✓</div><div><b>Abra uma sessão nova do Claude Code</b><p>Se algo deu errado em qualquer passo, o <code>face.ps1</code> desfaz tudo e confere que voltou igual ao original.</p></div></div>
     </div>
   </div>
 
   <!-- reverter -->
   <div class="panel" id="f-reverter">
     <div class="flow">
-      <div class="step"><div class="num">1</div><div><b><code>.\face\cara.ps1 -Acao Reverter</code></b><p>Lê o manifesto do backup e repõe cada arquivo como estava antes de aplicar.</p></div></div>
+      <div class="step"><div class="num">1</div><div><b><code>.\face\face.ps1 -Action Revert</code></b><p>Lê o manifesto do backup e repõe cada arquivo como estava antes de aplicar.</p></div></div>
       <div class="arrow"></div>
       <div class="step"><div class="num">2</div><div><b>Confere por SHA-256</b><p>Cada arquivo reposto tem que bater com o hash original. Se você mexeu no <code>settings.json</code> depois de aplicar, essa versão fica guardada em <code>antes-de-reverter</code>.</p></div></div>
       <div class="arrow"></div>
@@ -219,9 +219,9 @@
 
   <!-- update -->
   <div class="panel" id="f-update">
-    <p class="lead" style="margin-top:-6px">Todo update do Claude Code troca o binário e leva os patches embora (o theme continua). Nada roda sozinho: quando perceber que o visual sumiu, rode <code>.\face\atualizar.ps1</code>.</p>
+    <p class="lead" style="margin-top:-6px">Todo update do Claude Code troca o binário e leva os patches embora (o theme continua). Nada roda sozinho: quando perceber que o visual sumiu, rode <code>.\face\update.ps1</code>.</p>
     <div class="flow">
-      <div class="step"><div class="num">1</div><div><b>Tenta aplicar com o código atual</b><p>Build + <code>cara.ps1</code>. Na maioria dos updates, isso já resolve.</p></div></div>
+      <div class="step"><div class="num">1</div><div><b>Tenta aplicar com o código atual</b><p>Build + <code>face.ps1</code>. Na maioria dos updates, isso já resolve.</p></div></div>
       <div class="arrow"></div>
       <div class="branch">
         <div><div class="lbl yes">funcionou</div><div class="step ok"><div class="num">✓</div><div><b>Pronto</b><p>Nada mudou no repositório.</p></div></div></div>
@@ -263,7 +263,7 @@
           <div class="arrow"></div>
           <div class="step"><div class="num">2</div><div><b>Instala o pacote</b><p><code>npm i -g https://github.com/pablorgarrido/tweakcc-face/releases/latest/download/tweakcc-face.tgz</code></p></div></div>
           <div class="arrow"></div>
-          <div class="step"><div class="num">3</div><div><b>Aplica</b><p><code>tweakcc-face --face copilot</code>, ou o <code>cara.ps1</code> do pacote pro visual completo.</p></div></div>
+          <div class="step"><div class="num">3</div><div><b>Aplica</b><p><code>tweakcc-face --face copilot</code>, ou o <code>face.ps1</code> do pacote pro visual completo.</p></div></div>
           <div class="arrow"></div>
           <div class="step ok"><div class="num">↻</div><div><b>Pra atualizar</b><p>O mesmo <code>npm i -g</code> e aplica de novo.</p></div></div>
         </div>
@@ -279,7 +279,7 @@
   <div class="grid3">
     <div class="card"><span class="tag">binário · 9 patches</span><h4>O que o theme não alcança</h4><p>Welcome box, spinner, input sem borda, cor do <code>❯</code> e do "bypass permissions". O JavaScript do Claude Code é extraído do <code>claude.exe</code>, alterado e reempacotado. Some a cada update.</p></div>
     <div class="card"><span class="tag">theme nativo</span><h4>As cores</h4><p>Um custom theme do próprio Claude Code em <code>~/.claude/themes/copilot-face.json</code>, ativo via <code>"theme": "custom:copilot-face"</code>. Sobrevive aos updates.</p></div>
-    <div class="card"><span class="tag">fora do Claude Code</span><h4>Terminal e status line</h4><p>Fundo <code>#0d1117</code> via fragment do Windows Terminal e a status line (modelo, pasta, branch). Instalados pelo <code>cara.ps1</code>.</p></div>
+    <div class="card"><span class="tag">fora do Claude Code</span><h4>Terminal e status line</h4><p>Fundo <code>#0d1117</code> via fragment do Windows Terminal e a status line (modelo, pasta, branch). Instalados pelo <code>face.ps1</code>.</p></div>
   </div>
 
   <h3>Os 9 patches</h3>
@@ -303,7 +303,7 @@
     <div class="card"><h4>Tudo ou nada</h4><p>Se um patch falha, nenhum é gravado. O Claude Code nunca fica pela metade.</p></div>
     <div class="card"><h4>Teste antes de trocar</h4><p>O binário novo precisa responder <code>--version</code> antes de substituir o original. Se o original estiver em uso, ele é renomeado e não sobrescrito, então as sessões abertas não caem.</p></div>
     <div class="card"><h4>Backup sempre limpo</h4><p>O patch deixa um marcador (<code>__tweakcc</code>) no binário. Um binário com esse marcador nunca é aceito como backup.</p></div>
-    <div class="card"><h4>Backup conferido</h4><p>O <code>cara.ps1</code> confere cada arquivo por SHA-256 ao guardar e ao repor.</p></div>
+    <div class="card"><h4>Backup conferido</h4><p>O <code>face.ps1</code> confere cada arquivo por SHA-256 ao guardar e ao repor.</p></div>
   </div>
 </section>
 
@@ -313,8 +313,8 @@
   <p class="lead">O que cada arquivo faz. Em roxo, o que foi criado neste projeto; o resto veio do tweakcc-fixed.</p>
   <div class="tree">
     <div class="row"><span class="dir">face/</span><span class="c">Scripts do dia a dia e arquivos instalados junto com o visual</span></div>
-    <div class="row"><span class="f ours">├─ cara.ps1</span><span class="c">Aplica / reverte o visual completo, com backup SHA-256</span></div>
-    <div class="row"><span class="f ours">├─ atualizar.ps1</span><span class="c">Rodar depois de um update do Claude Code (busca correções no original)</span></div>
+    <div class="row"><span class="f ours">├─ face.ps1</span><span class="c">Aplica / reverte o visual completo, com backup SHA-256</span></div>
+    <div class="row"><span class="f ours">├─ update.ps1</span><span class="c">Rodar depois de um update do Claude Code (busca correções no original)</span></div>
     <div class="row"><span class="f ours">├─ release.ps1</span><span class="c">Publica uma release no GitHub com o <code>tweakcc-face.tgz</code></span></div>
     <div class="row"><span class="f ours">├─ dev.ps1</span><span class="c">Funções usadas pelos dois scripts acima (pnpm, git, perguntas)</span></div>
     <div class="row"><span class="f ours">├─ upstream-base.txt</span><span class="c">Commit do original no último sync</span></div>
@@ -347,7 +347,7 @@
   <table>
     <tbody>
       <tr><td class="cmd">origin</td><td><a href="https://github.com/pablorgarrido/tweakcc-face">pablorgarrido/tweakcc-face</a>: seu repositório. A branch de trabalho é a <code>main</code>.</td></tr>
-      <tr><td class="cmd">upstream</td><td><a href="https://github.com/skrabe/tweakcc-fixed">skrabe/tweakcc-fixed</a>: o original, de onde o <code>atualizar.ps1</code> puxa as correções.</td></tr>
+      <tr><td class="cmd">upstream</td><td><a href="https://github.com/skrabe/tweakcc-fixed">skrabe/tweakcc-fixed</a>: o original, de onde o <code>update.ps1</code> puxa as correções.</td></tr>
     </tbody>
   </table>
 </section>
@@ -364,8 +364,8 @@
       <tr><td class="cmd">~\.tweakcc\config.json</td><td>Estado interno (versão com backup, se há patch aplicado)</td></tr>
       <tr><td class="cmd">~\.claude\themes\copilot-face.json</td><td>O theme com as cores</td></tr>
       <tr><td class="cmd">~\.claude\settings.json</td><td>Onde o theme é selecionado (cópia em <code>settings.json.tweakcc-face.bak</code>)</td></tr>
-      <tr><td class="cmd">~\.claude\statusline-command.sh</td><td>Status line instalada pelo <code>cara.ps1</code></td></tr>
-      <tr><td class="cmd">%LOCALAPPDATA%\tweakcc-face-backup\</td><td>Backup do <code>cara.ps1</code> com <code>manifesto.json</code> (hashes)</td></tr>
+      <tr><td class="cmd">~\.claude\statusline-command.sh</td><td>Status line instalada pelo <code>face.ps1</code></td></tr>
+      <tr><td class="cmd">%LOCALAPPDATA%\tweakcc-face-backup\</td><td>Backup do <code>face.ps1</code> com <code>manifesto.json</code> (hashes)</td></tr>
       <tr><td class="cmd">%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\tweakcc-face\</td><td>Color scheme do Windows Terminal</td></tr>
     </tbody>
   </table>
@@ -377,9 +377,9 @@
   <h2><span class="n">06</span>Problemas comuns</h2>
   <div class="grid2">
     <div class="card"><h4>Sessão aberta sem o visual novo</h4><p>Sessões que já estavam abertas continuam rodando o executável antigo (<code>claude.exe.tweakcc-old-*</code>). Feche e abra de novo. A cópia antiga é apagada na próxima execução.</p></div>
-    <div class="card"><h4>O visual sumiu</h4><p>Foi um update do Claude Code. Rode <code>.\face\atualizar.ps1</code>.</p></div>
-    <div class="card"><h4>"A cara já foi aplicada"</h4><p>O <code>cara.ps1</code> já aplicou nesta versão. Pra aplicar de novo (ex.: mudou o spinner), rode <code>-Acao Reverter</code> e depois <code>-Acao Aplicar</code>.</p></div>
-    <div class="card"><h4>"N face patch(es) failed"</h4><p>O Claude Code mudou o código que o patch procura. Nada foi gravado. Rode <code>.\face\atualizar.ps1</code>. Se o patch for <code>face-*</code>, precisa ajustar aqui.</p></div>
+    <div class="card"><h4>O visual sumiu</h4><p>Foi um update do Claude Code. Rode <code>.\face\update.ps1</code>.</p></div>
+    <div class="card"><h4>"A cara já foi aplicada"</h4><p>O <code>face.ps1</code> já aplicou nesta versão. Pra aplicar de novo (ex.: mudou o spinner), rode <code>-Action Revert</code> e depois <code>-Action Apply</code>.</p></div>
+    <div class="card"><h4>"N face patch(es) failed"</h4><p>O Claude Code mudou o código que o patch procura. Nada foi gravado. Rode <code>.\face\update.ps1</code>. Se o patch for <code>face-*</code>, precisa ajustar aqui.</p></div>
     <div class="card"><h4>"Falta o build"</h4><p>Rode <code>npx -y pnpm@10 install</code> e <code>npx -y pnpm@10 build</code> no repositório.</p></div>
     <div class="card"><h4>Cores certas, mas fundo errado</h4><p>No Windows Terminal, escolha o color scheme <b>Copilot (tweakcc-face)</b> no perfil que você usa.</p></div>
   </div>

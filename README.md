@@ -32,10 +32,10 @@ tweakcc-face --face copilot
 
 Pra atualizar pra última release, é só rodar o mesmo `npm i -g`.
 
-Se quiser também a status line, o color scheme do Windows Terminal e o backup verificado por SHA-256 (veja abaixo), use o `cara.ps1` que vem no pacote:
+Se quiser também a status line, o color scheme do Windows Terminal e o backup verificado por SHA-256 (veja abaixo), use o `face.ps1` que vem no pacote:
 
 ```powershell
-& "$(npm root -g)\tweakcc-face\face\cara.ps1" -Acao Aplicar
+& "$(npm root -g)\tweakcc-face\face\face.ps1" -Action Apply
 ```
 
 ## Como usar
@@ -52,7 +52,7 @@ Depois é só abrir uma sessão nova do Claude Code.
 
 Rodando direto deste repositório, troque `tweakcc-face` por `node dist/index.mjs` (antes rode `npx -y pnpm@10 install` e `npx -y pnpm@10 build`).
 
-No Windows, `face/cara.ps1 -Acao Aplicar` e `face/cara.ps1 -Acao Reverter` fazem a mesma coisa com uma camada extra de segurança: guardam um backup de cada arquivo que vai ser alterado (binário, `settings.json`, status line, theme, fragment do Windows Terminal), conferido por SHA-256. Também instalam a status line e o color scheme.
+No Windows, `face/face.ps1 -Action Apply` e `face/face.ps1 -Action Revert` fazem a mesma coisa com uma camada extra de segurança: guardam um backup de cada arquivo que vai ser alterado (binário, `settings.json`, status line, theme, fragment do Windows Terminal), conferido por SHA-256. Também instalam a status line e o color scheme.
 
 Pra trocar o texto do spinner sem mexer no código, coloque a frase em `face/spinner.local.txt` (fica fora do git) ou na variável `TWEAKCC_FACE_SPINNER`.
 
@@ -68,12 +68,12 @@ Pra trocar o texto do spinner sem mexer no código, coloque a frase em `face/spi
 Todo update do Claude Code remove o visual. Nada roda sozinho em background: quando perceber que o visual sumiu, rode neste repositório:
 
 ```powershell
-.\face\atualizar.ps1
+.\face\update.ps1
 ```
 
 O script faz isso em três passos:
 
-1. **Tenta aplicar de novo.** Faz o build e roda o `cara.ps1`. Na maioria dos updates, só isso já resolve.
+1. **Tenta aplicar de novo.** Faz o build e roda o `face.ps1`. Na maioria dos updates, só isso já resolve.
 2. **Se algum patch quebrou, busca a correção no projeto original.** Isso acontece quando o update muda o trecho de código que o patch procura. O script puxa do [skrabe/tweakcc-fixed](https://github.com/skrabe/tweakcc-fixed) (remote `upstream`) tudo o que mudou desde o último sync, inclusive versões novas das dependências. O commit do último sync fica salvo em `face/upstream-base.txt`. Só entram os arquivos que os dois projetos compartilham, e se algum der conflito com as mudanças daqui, ele é pulado.
 3. **Testa e pede sua confirmação.** Roda build, lint e testes e aplica de novo. Se funcionar, mostra o que mudou e pergunta se pode fazer commit, push e publicar uma release. Se não funcionar, desfaz tudo e o Claude Code fica no original.
 

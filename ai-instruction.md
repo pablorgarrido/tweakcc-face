@@ -9,7 +9,7 @@ Mais detalhes no [README](https://github.com/pablorgarrido/tweakcc-face/blob/mai
 ## O que o projeto faz
 
 - Aplica 9 patches visuais no Claude Code (`~/.local/bin/claude.exe`) e instala um theme nativo (`~/.claude/themes/copilot-face.json`).
-- O `cara.ps1`, que vem no pacote, também instala a status line e o color scheme do Windows Terminal. Antes, ele faz backup de tudo o que vai mudar, conferido por SHA-256.
+- O `face.ps1`, que vem no pacote, também instala a status line e o color scheme do Windows Terminal. Antes, ele faz backup de tudo o que vai mudar, conferido por SHA-256.
 - Só funciona no Windows.
 
 ## 1. Conferir os pré-requisitos
@@ -36,12 +36,12 @@ Se o download falhar, confira em https://github.com/pablorgarrido/tweakcc-face/r
 ## 3. Aplicar
 
 ```powershell
-& "$(npm root -g)\tweakcc-face\face\cara.ps1" -Acao Aplicar -SemPausa
+& "$(npm root -g)\tweakcc-face\face\face.ps1" -Action Apply -NoPause
 ```
 
 - **Leva um ou dois minutos.** Deu certo se cada patch aparece com ✓, a saída termina com "Cara aplicada" e o código de saída é 0.
-- **Sempre use `-SemPausa`.** Sem ele, o script espera um Enter no final.
-- **Erro de execution policy:** use `powershell -ExecutionPolicy Bypass -File "$(npm root -g)\tweakcc-face\face\cara.ps1" -Acao Aplicar -SemPausa`.
+- **Sempre use `-NoPause`.** Sem ele, o script espera um Enter no final.
+- **Erro de execution policy:** use `powershell -ExecutionPolicy Bypass -File "$(npm root -g)\tweakcc-face\face\face.ps1" -Action Apply -NoPause`.
 - **Sessões abertas, inclusive a sua:** pode aplicar com elas abertas. O `claude.exe` em uso é renomeado para `claude.exe.tweakcc-old-*` e o novo entra no lugar. As sessões abertas continuam com o visual de antes, e a cópia antiga é apagada na próxima execução. Não mate processos do Claude Code.
 - **Patch com falha:** se aparecer "face patch(es) failed", essa versão do Claude Code ainda não é suportada pela release. Nada foi alterado. Avise o usuário: a correção sai numa release nova e, até lá, o Claude Code funciona normalmente, só sem o visual.
 
@@ -56,12 +56,12 @@ Peça ao usuário pra abrir uma sessão nova do Claude Code e conferir:
 
 ## Depois de um update do Claude Code
 
-Cada update do Claude Code tira o visual. O theme continua, mas a welcome box, o spinner e o input voltam ao padrão. Nada roda sozinho: quando o usuário pedir pra aplicar de novo, rode os passos 2 e 3 outra vez. O `npm i -g` pega a release mais nova, e o `cara.ps1` percebe que o Claude Code mudou e refaz os backups.
+Cada update do Claude Code tira o visual. O theme continua, mas a welcome box, o spinner e o input voltam ao padrão. Nada roda sozinho: quando o usuário pedir pra aplicar de novo, rode os passos 2 e 3 outra vez. O `npm i -g` pega a release mais nova, e o `face.ps1` percebe que o Claude Code mudou e refaz os backups.
 
 ## Desfazer
 
 ```powershell
-& "$(npm root -g)\tweakcc-face\face\cara.ps1" -Acao Reverter -SemPausa
+& "$(npm root -g)\tweakcc-face\face\face.ps1" -Action Revert -NoPause
 npm rm -g tweakcc-face          # opcional: remove o pacote
 ```
 
