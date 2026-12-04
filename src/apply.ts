@@ -41,8 +41,10 @@ import {
   writeFaceUserPointerColor,
   writeFaceWelcome,
 } from './patches/faceCopilot';
+import { writeFaceInputBand } from './patches/faceInputBand';
 import {
   COPILOT_BYPASS_THEME_KEY,
+  COPILOT_INPUT_BAND,
   COPILOT_POINTER_COLOR,
   COPILOT_SPINNER_PHASES,
   COPILOT_WELCOME_PALETTE,
@@ -86,6 +88,12 @@ export const copilotPatches = (): FacePatch[] => [
     id: 'input-chevron-color',
     name: 'Input chevron colour',
     fn: c => writeInputChevronColor(c, COPILOT_POINTER_COLOR),
+  },
+  {
+    // After input-box-border: it redraws the rules that one blanks.
+    id: 'face-input-band',
+    name: 'Input band',
+    fn: c => writeFaceInputBand(c, COPILOT_INPUT_BAND),
   },
   {
     id: 'face-welcome',

@@ -82,7 +82,7 @@ describe('writeFaceWelcome', () => {
   it('emits ASCII only (CC stores the module as Latin-1)', () => {
     const result = writeFaceWelcome(WELCOME_2_1_335, COPILOT_WELCOME_PALETTE)!;
     expect([...result].every(ch => ch.charCodeAt(0) < 0x80)).toBe(true);
-    expect(result).toContain('\\u256d\\u2500\\u2500\\u256e');
+    expect(result).toContain('\\u256d\\u2500\\u256e\\u256d');
   });
 
   it('emits a parseable expression', () => {
@@ -114,10 +114,10 @@ describe('writeFaceWelcome', () => {
 
   it('draws the mascot and "<Model> v<version> uses AI."', () => {
     const text = textOf(renderWelcome('Sonnet 5.5'));
-    expect(text).toContain('╭──╮ ╭──╮');
-    expect(text).toContain('╰──╯ ╰──╯');
-    expect(text).toContain('█ ▌   ▐ █');
-    expect(text).toContain('▀▀▀▀▀▀▀▀▀');
+    expect(text).toContain('╭─╮╭─╮');
+    expect(text).toContain('╰─╯╰─╯');
+    expect(text).toContain('█ ▘▝ █');
+    expect(text).toContain(' ▔▔▔▔ ');
     expect(text).toContain('Sonnet v5.5 uses AI.');
     expect(text).toContain('Check for mistakes.');
   });
@@ -148,10 +148,8 @@ describe('writeFaceWelcome', () => {
     const wide = renderWelcome('Sonnet 5.5');
     const wideText = textOf(wide);
     expect(wideText).toContain('Getting started');
-    expect(wideText).toContain(
-      '/init – Initialize CLAUDE.md for this repository'
-    );
-    expect(wideText).toContain('/model – Switch models');
+    expect(wideText).not.toContain('/init');
+    expect(wideText).toContain('/model — Switch models');
     expect(wide.props.borderStyle).toBe('round');
     expect(wide.props.borderColor).toBe(COPILOT_WELCOME_PALETTE.border);
 

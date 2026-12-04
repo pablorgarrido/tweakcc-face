@@ -15,7 +15,7 @@ Testado no Claude Code **2.1.336** (instalação nativa no Windows): todos os pa
 | Azul, roxo, verde e tons de cinza na interface                      | Theme nativo do Claude Code (`~/.claude/themes/copilot-face.json`), selecionado no `settings.json` |
 | Welcome box com mascote, "_Modelo_ vX uses AI." e "Getting started" | Patch `face-welcome`                                                                               |
 | Spinner `_` piscando com o texto "Trabalhando…"                     | Patches `thinking-verbs` e `thinker-symbol-*`                                                      |
-| Input sem borda, com `❯` azul                                       | Patches `input-box-border` e `input-chevron-color`                                                 |
+| Input numa faixa de fundo, com barra roxa e `❯` azul                | Patches `input-box-border`, `input-chevron-color` e `face-input-band`                              |
 | `❯` azul nas mensagens do usuário, com uma faixa de fundo           | Patch `face-user-pointer-color` + `userMessageBackground` do theme                                 |
 | "bypass permissions on" em roxo                                     | Patch `face-bypass-color`                                                                          |
 | Fundo `#0d1117`                                                     | Color scheme do Windows Terminal em `face/windows-terminal-copilot.json` (instalado à parte)       |
@@ -58,7 +58,7 @@ Pra trocar o texto do spinner sem mexer no código, coloque a frase em `face/spi
 
 ## Como funciona
 
-- **Binário:** o tweakcc-face extrai o JavaScript de dentro do Claude Code, aplica os 9 patches visuais e reempacota o binário. Se algum patch falhar, nada é gravado: o Claude Code e o theme ficam do jeito que estavam. O binário novo só substitui o antigo depois de passar num teste com `--version`.
+- **Binário:** o tweakcc-face extrai o JavaScript de dentro do Claude Code, aplica os 10 patches visuais e reempacota o binário. Se algum patch falhar, nada é gravado: o Claude Code e o theme ficam do jeito que estavam. O binário novo só substitui o antigo depois de passar num teste com `--version`.
 - **Backup:** na primeira vez, o binário original é salvo em `~/.tweakcc/native-binary.backup` (ou `cli.js.backup` numa instalação via npm). Toda aplicação parte desse backup, nunca de um binário já patcheado. E o backup nunca é sobrescrito por um binário com patch: o patch deixa um marcador (`__tweakcc`) e essa checagem recusa o arquivo.
 - **Theme:** as cores ficam num theme nativo do Claude Code, não no binário. O theme anterior fica registrado no `~/.tweakcc/face.json` e volta com `--face original`. Se você escolheu outro theme no `/theme` nesse meio-tempo, ele é mantido. Antes de mexer no `settings.json`, é feita uma cópia em `settings.json.tweakcc-face.bak`.
 - **Updates do Claude Code:** cada update troca o binário e leva os patches embora. O theme continua. Veja a próxima seção.
@@ -77,7 +77,7 @@ O script faz isso em três passos:
 2. **Se algum patch quebrou, busca a correção no projeto original.** Isso acontece quando o update muda o trecho de código que o patch procura. O script puxa do [skrabe/tweakcc-fixed](https://github.com/skrabe/tweakcc-fixed) (remote `upstream`) tudo o que mudou desde o último sync, inclusive versões novas das dependências. O commit do último sync fica salvo em `face/upstream-base.txt`. Só entram os arquivos que os dois projetos compartilham, e se algum der conflito com as mudanças daqui, ele é pulado.
 3. **Testa e pede sua confirmação.** Roda build, lint e testes e aplica de novo. Se funcionar, mostra o que mudou e pergunta se pode fazer commit, push e publicar uma release. Se não funcionar, desfaz tudo e o Claude Code fica no original.
 
-Só tem um caso em que o original não ajuda: os patches `face-welcome`, `face-bypass-color` e `face-user-pointer-color` foram criados aqui e não existem lá. Se for um deles que quebrou, o script avisa qual foi, e aí a correção é feita neste repositório (por exemplo, abrindo o Claude Code aqui e pedindo pra ajustar).
+Só tem um caso em que o original não ajuda: os patches `face-welcome`, `face-input-band`, `face-bypass-color` e `face-user-pointer-color` foram criados aqui e não existem lá. Se for um deles que quebrou, o script avisa qual foi, e aí a correção é feita neste repositório (por exemplo, abrindo o Claude Code aqui e pedindo pra ajustar).
 
 Nas outras máquinas, depois de uma release nova: `npm i -g …/tweakcc-face.tgz` e `tweakcc-face --face copilot` de novo.
 
@@ -102,7 +102,7 @@ npx -y pnpm@10 format   # prettier
 
 `face/release.ps1` publica uma release no GitHub: roda lint e testes, sobe a versão se a atual já tiver release, faz o build e anexa o pacote como `tweakcc-face.tgz`. O nome é fixo pra que o link `releases/latest/download/tweakcc-face.tgz` sempre aponte pra última.
 
-O código fica em `src/`: `main.ts` (CLI), `apply.ts` (extrai, aplica e reempacota), `faces.ts` (paleta, theme e `face.json`) e `patches/` (os 9 patches). O resto cuida de detectar a instalação, dos backups e do formato do binário nativo.
+O código fica em `src/`: `main.ts` (CLI), `apply.ts` (extrai, aplica e reempacota), `faces.ts` (paleta, theme e `face.json`) e `patches/` (os 10 patches). O resto cuida de detectar a instalação, dos backups e do formato do binário nativo.
 
 ## Origem e licença
 

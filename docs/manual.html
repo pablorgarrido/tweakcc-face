@@ -196,7 +196,7 @@
       <div class="arrow"></div>
       <div class="step"><div class="num">3</div><div><b>Extrai o JavaScript de dentro do binário</b><p>Sempre a partir do backup original em <code>~/.tweakcc/native-binary.backup</code>, nunca de um binário já patcheado.</p></div></div>
       <div class="arrow"></div>
-      <div class="step"><div class="num">4</div><div><b>Roda os 9 patches</b><p>Cada patch procura um trecho do código com regex e troca. Se <b>qualquer um</b> falhar, nada é gravado.</p></div></div>
+      <div class="step"><div class="num">4</div><div><b>Roda os 10 patches</b><p>Cada patch procura um trecho do código com regex e troca. Se <b>qualquer um</b> falhar, nada é gravado.</p></div></div>
       <div class="arrow"></div>
       <div class="step"><div class="num">5</div><div><b>Reempacota e testa</b><p>Monta o binário novo numa pasta temporária e roda <code>claude --version</code> nele. Só se passar é que ele substitui o <code>claude.exe</code>. Se o arquivo estiver em uso por uma sessão aberta, o antigo é renomeado para <code>claude.exe.tweakcc-old-*</code> antes.</p></div></div>
       <div class="arrow"></div>
@@ -277,12 +277,12 @@
   <h2><span class="n">03</span>Como funciona</h2>
   <p class="lead">O visual tem três partes, cada uma num lugar diferente.</p>
   <div class="grid3">
-    <div class="card"><span class="tag">binário · 9 patches</span><h4>O que o theme não alcança</h4><p>Welcome box, spinner, input sem borda, cor do <code>❯</code> e do "bypass permissions". O JavaScript do Claude Code é extraído do <code>claude.exe</code>, alterado e reempacotado. Some a cada update.</p></div>
+    <div class="card"><span class="tag">binário · 10 patches</span><h4>O que o theme não alcança</h4><p>Welcome box, spinner, input sem borda, cor do <code>❯</code> e do "bypass permissions". O JavaScript do Claude Code é extraído do <code>claude.exe</code>, alterado e reempacotado. Some a cada update.</p></div>
     <div class="card"><span class="tag">theme nativo</span><h4>As cores</h4><p>Um custom theme do próprio Claude Code em <code>~/.claude/themes/copilot-face.json</code>, ativo via <code>"theme": "custom:copilot-face"</code>. Sobrevive aos updates.</p></div>
     <div class="card"><span class="tag">fora do Claude Code</span><h4>Terminal e status line</h4><p>Fundo <code>#0d1117</code> via fragment do Windows Terminal e a status line (modelo, pasta, branch). Instalados pelo <code>face.ps1</code>.</p></div>
   </div>
 
-  <h3>Os 9 patches</h3>
+  <h3>Os 10 patches</h3>
   <table>
     <thead><tr><th>Patch</th><th>O que faz</th><th>Vem de</th></tr></thead>
     <tbody>
@@ -292,6 +292,7 @@
       <tr><td class="cmd">thinker-symbol-mirror</td><td>Desliga o efeito de espelhar a animação</td><td>original</td></tr>
       <tr><td class="cmd">input-box-border</td><td>Tira a borda da caixa de input</td><td>original</td></tr>
       <tr><td class="cmd">input-chevron-color</td><td><code>❯</code> do input em azul</td><td>original</td></tr>
+      <tr><td class="cmd" style="color:var(--lpurple)">face-input-band</td><td>Input numa faixa de fundo com barra roxa à esquerda e uma linha vazia antes da status line</td><td style="color:var(--lpurple)">só aqui</td></tr>
       <tr><td class="cmd ours" style="color:var(--lpurple)">face-welcome</td><td>Welcome box com mascote, "Modelo vX uses AI." e "Getting started"</td><td style="color:var(--lpurple)">só aqui</td></tr>
       <tr><td class="cmd" style="color:var(--lpurple)">face-bypass-color</td><td>"bypass permissions on" em roxo em vez de vermelho</td><td style="color:var(--lpurple)">só aqui</td></tr>
       <tr><td class="cmd" style="color:var(--lpurple)">face-user-pointer-color</td><td><code>❯</code> azul nas suas mensagens</td><td style="color:var(--lpurple)">só aqui</td></tr>
@@ -324,7 +325,7 @@
     <div class="row"><span class="dir">src/</span><span class="c">Código TypeScript do <code>tweakcc-face</code></span></div>
     <div class="row"><span class="f">├─ index.ts</span><span class="c">Entrada: garante memória suficiente e carrega o <code>main</code></span></div>
     <div class="row"><span class="f ours">├─ main.ts</span><span class="c">CLI: <code>--face</code>, <code>--restore</code>, menu</span></div>
-    <div class="row"><span class="f ours">├─ apply.ts</span><span class="c">Lista dos 9 patches; extrai, aplica, reempacota e testa</span></div>
+    <div class="row"><span class="f ours">├─ apply.ts</span><span class="c">Lista dos 10 patches; extrai, aplica, reempacota e testa</span></div>
     <div class="row"><span class="f ours">├─ faces.ts</span><span class="c">Paleta, theme nativo, <code>face.json</code></span></div>
     <div class="row"><span class="f">├─ config.ts</span><span class="c">Pasta <code>~/.tweakcc</code> e caminhos dos backups</span></div>
     <div class="row"><span class="f">├─ startup.ts</span><span class="c">Acha a instalação e faz o backup na primeira vez</span></div>

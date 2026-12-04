@@ -111,6 +111,12 @@ export const COPILOT_WELCOME_PALETTE = {
 /** Theme key the "bypass permissions on" indicator uses under this face. */
 export const COPILOT_BYPASS_THEME_KEY = 'autoAccept';
 
+/** The band behind the prompt input and the bar on its left. */
+export const COPILOT_INPUT_BAND = {
+  band: 'userMessageBackground',
+  bar: C.lightPurple,
+};
+
 /** Colour of the "❯" in front of user messages and of the idle input chevron. */
 export const COPILOT_POINTER_COLOR = C.blue;
 

@@ -79,20 +79,21 @@ export const buildWelcomeExpression = (
     `else head="Claude Code v"+ver;` +
     `const cols=(typeof process!=="undefined"&&process.stdout&&process.stdout.columns)||80;` +
     `const mascot=JS(B,{flexDirection:"column",flexShrink:0,children:[` +
-    `J(T,{color:P.blue,children:"╭──╮ ╭──╮"}),` +
-    `J(T,{color:P.blue,children:"╰──╯ ╰──╯"}),` +
-    `JS(T,{children:[J(T,{color:P.purple,children:"█"})," ",J(T,{color:P.green,children:"▌"}),"   ",J(T,{color:P.green,children:"▐"})," ",J(T,{color:P.purple,children:"█"})]}),` +
-    `J(T,{color:P.purple,children:"▀▀▀▀▀▀▀▀▀"})]});` +
+    // Each eye is a box 2 cells wide and 1 row tall: the box-drawing corners
+    // run from the middle of one cell/row to the middle of the next.
+    `J(T,{color:P.blue,children:"╭─╮╭─╮"}),` +
+    `J(T,{color:P.blue,children:"╰─╯╰─╯"}),` +
+    `JS(T,{children:[J(T,{color:P.purple,children:"█"})," ",J(T,{color:P.green,children:"▘▝"})," ",J(T,{color:P.purple,children:"█"})]}),` +
+    `J(T,{color:P.purple,children:" ▔▔▔▔ "})]});` +
     `const info=JS(B,{flexDirection:"column",flexShrink:0,children:[` +
     `J(T,{color:P.gray,children:head+" uses AI."}),` +
     `J(T,{color:P.gray,children:"Check for mistakes."})]});` +
     `const kids=[mascot,info];` +
-    `if(cols>=100)kids.push(JS(B,{flexDirection:"column",borderStyle:"single",borderColor:P.border,borderTop:!1,borderRight:!1,borderBottom:!1,paddingLeft:2,children:[` +
+    `if(cols>=100)kids.push(JS(B,{flexDirection:"column",borderStyle:"single",borderColor:P.border,borderTop:!1,borderRight:!1,borderBottom:!1,marginLeft:1,paddingLeft:2,children:[` +
     `J(T,{color:P.blue,bold:!0,children:"Getting started"}),` +
     `J(T,{color:P.gray,children:"Ask a question or describe a task to get going"}),` +
-    `JS(T,{color:P.gray,children:[J(T,{color:P.white,children:"/init"})," – Initialize CLAUDE.md for this repository"]}),` +
-    `JS(T,{color:P.gray,children:[J(T,{color:P.white,children:"/model"})," – Switch models"]})]}));` +
-    `return JS(B,{borderStyle:"round",borderColor:P.border,paddingX:2,flexDirection:"row",gap:3,alignItems:"center",children:kids})})` +
+    `JS(T,{color:P.gray,children:[J(T,{color:P.white,children:"/model"})," — Switch models"]})]}));` +
+    `return JS(B,{borderStyle:"round",borderColor:P.border,paddingX:2,paddingY:1,flexDirection:"row",gap:2,alignItems:"center",children:kids})})` +
     `(${args.jsx},${args.jsxs},${args.box},${args.text},${args.version},${args.model})`;
   return escapeNonAscii(body);
 };

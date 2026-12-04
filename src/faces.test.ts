@@ -102,7 +102,7 @@ describe('Copilot theme', () => {
 });
 
 describe('face patches', () => {
-  it('are the nine visual patches, in order', () => {
+  it('are the ten visual patches, in order', () => {
     expect(copilotPatches().map(p => p.id)).toEqual([
       'thinking-verbs',
       'thinker-symbol-chars',
@@ -110,6 +110,7 @@ describe('face patches', () => {
       'thinker-symbol-mirror',
       'input-box-border',
       'input-chevron-color',
+      'face-input-band',
       'face-welcome',
       'face-bypass-color',
       'face-user-pointer-color',

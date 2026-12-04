@@ -8,7 +8,7 @@ Mais detalhes no [README](https://github.com/pablorgarrido/tweakcc-face/blob/mai
 
 ## O que o projeto faz
 
-- Aplica 9 patches visuais no Claude Code (`~/.local/bin/claude.exe`) e instala um theme nativo (`~/.claude/themes/copilot-face.json`).
+- Aplica 10 patches visuais no Claude Code (`~/.local/bin/claude.exe`) e instala um theme nativo (`~/.claude/themes/copilot-face.json`).
 - O `face.ps1`, que vem no pacote, também instala a status line e o color scheme do Windows Terminal. Antes, ele faz backup de tudo o que vai mudar, conferido por SHA-256.
 - Só funciona no Windows.
 
