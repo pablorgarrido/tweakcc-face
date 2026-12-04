@@ -69,11 +69,13 @@ Todo update do Claude Code remove o visual. Nada roda sozinho em background: qua
 .\face\atualizar.ps1
 ```
 
-1. Faz o build e aplica o visual com o código atual (`cara.ps1`). Na maioria dos updates isso já resolve.
-2. Se algum patch falhar (o Claude Code mudou o código que o patch procura), busca no projeto original ([skrabe/tweakcc-fixed](https://github.com/skrabe/tweakcc-fixed), remote `upstream`) o que mudou desde o último sync, registrado em `face/upstream-base.txt`. Só traz os arquivos que os dois projetos têm em comum; os que dão conflito com as mudanças daqui ficam como estão. Também atualiza as dependências que o original atualizou (o leitor do binário, por exemplo).
-3. Roda build, lint e testes e tenta aplicar de novo. Se der certo, mostra o diff e pergunta se quer fazer commit, push pro GitHub e publicar uma release nova pras outras máquinas. Se não der, desfaz tudo e o Claude Code fica original.
+O script faz isso em três passos:
 
-O original só corrige os patches que vieram dele (spinner, input e leitura do binário). Os patches `face-welcome`, `face-bypass-color` e `face-user-pointer-color` só existem aqui: se forem eles que quebraram, o script mostra quais foram, e a correção tem que ser feita neste repositório (por exemplo, abrindo o Claude Code aqui e pedindo pra ajustar).
+1. **Tenta aplicar de novo.** Faz o build e roda o `cara.ps1`. Na maioria dos updates, só isso já resolve.
+2. **Se algum patch quebrou, busca a correção no projeto original.** Isso acontece quando o update muda o trecho de código que o patch procura. O script puxa do [skrabe/tweakcc-fixed](https://github.com/skrabe/tweakcc-fixed) (remote `upstream`) tudo o que mudou desde o último sync, inclusive versões novas das dependências. O commit do último sync fica salvo em `face/upstream-base.txt`. Só entram os arquivos que os dois projetos compartilham, e se algum der conflito com as mudanças daqui, ele é pulado.
+3. **Testa e pede sua confirmação.** Roda build, lint e testes e aplica de novo. Se funcionar, mostra o que mudou e pergunta se pode fazer commit, push e publicar uma release. Se não funcionar, desfaz tudo e o Claude Code fica no original.
+
+Só tem um caso em que o original não ajuda: os patches `face-welcome`, `face-bypass-color` e `face-user-pointer-color` foram criados aqui e não existem lá. Se for um deles que quebrou, o script avisa qual foi, e aí a correção é feita neste repositório (por exemplo, abrindo o Claude Code aqui e pedindo pra ajustar).
 
 Nas outras máquinas, depois de uma release nova: `npm i -g …/tweakcc-face.tgz` e `tweakcc-face --face copilot` de novo.
 
