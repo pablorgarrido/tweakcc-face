@@ -40,7 +40,7 @@ Se quiser também a status line, o color scheme do Windows Terminal e o backup v
 
 ## Como usar
 
-Feche **todas** as sessões do Claude Code antes: no Windows não dá pra substituir um executável que está em uso.
+Pode rodar com sessões do Claude Code abertas. O Windows não deixa sobrescrever um executável em uso, mas deixa renomear. Então o `claude.exe` em uso vira `claude.exe.tweakcc-old-*`, que é o mesmo truque do atualizador do próprio Claude Code. As sessões abertas continuam com o visual de antes, e as novas já abrem com o novo. Essas cópias são apagadas na próxima execução.
 
 ```sh
 tweakcc-face                     # pergunta qual visual aplicar
@@ -65,7 +65,7 @@ Pra trocar o texto do spinner sem mexer no código, coloque a frase em `face/spi
 
 ## Depois de um update do Claude Code
 
-Todo update do Claude Code remove o visual. Nada roda sozinho em background: quando perceber que o visual sumiu, feche as sessões do Claude Code e rode, neste repositório:
+Todo update do Claude Code remove o visual. Nada roda sozinho em background: quando perceber que o visual sumiu, rode neste repositório:
 
 ```powershell
 .\face\atualizar.ps1

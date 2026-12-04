@@ -153,7 +153,7 @@
 <!-- ============================================================ -->
 <section id="comandos">
   <h2><span class="n">01</span>Comandos</h2>
-  <p class="lead">Quase sempre você só vai precisar da primeira linha de cada grupo. Feche as sessões do Claude Code antes de aplicar ou voltar: no Windows não dá pra substituir um executável em uso.</p>
+  <p class="lead">Quase sempre você só vai precisar da primeira linha de cada grupo. Pode rodar com sessões do Claude Code abertas: elas continuam com o visual de antes, e as novas já abrem com o novo.</p>
 
   <table>
     <thead><tr><th>Quero…</th><th>Comando</th><th>Onde</th></tr></thead>
@@ -190,7 +190,7 @@
   <!-- aplicar -->
   <div class="panel on" id="f-aplicar">
     <div class="flow">
-      <div class="step"><div class="num">1</div><div><b>Confere se o Claude Code está fechado</b><p><code>cara.ps1</code> para se achar alguma sessão aberta. Se o Claude Code foi atualizado desde a última aplicação, repõe primeiro o estado original.</p></div></div>
+      <div class="step"><div class="num">1</div><div><b>Limpa as sobras e confere a versão</b><p>Apaga as cópias <code>claude.exe.tweakcc-old-*</code> de execuções anteriores que ninguém mais está usando. Se o Claude Code foi atualizado desde a última aplicação, repõe primeiro o estado original.</p></div></div>
       <div class="arrow"></div>
       <div class="step"><div class="num">2</div><div><b>Faz backup de tudo que vai mudar</b><p><code>claude.exe</code>, <code>settings.json</code>, status line, theme e fragment do Windows Terminal vão pra <code>%LOCALAPPDATA%\tweakcc-face-backup</code>, cada um conferido por SHA-256.</p></div></div>
       <div class="arrow"></div>
@@ -198,7 +198,7 @@
       <div class="arrow"></div>
       <div class="step"><div class="num">4</div><div><b>Roda os 9 patches</b><p>Cada patch procura um trecho do código com regex e troca. Se <b>qualquer um</b> falhar, nada é gravado.</p></div></div>
       <div class="arrow"></div>
-      <div class="step"><div class="num">5</div><div><b>Reempacota e testa</b><p>Monta o binário novo numa pasta temporária e roda <code>claude --version</code> nele. Só se passar é que ele substitui o <code>claude.exe</code>.</p></div></div>
+      <div class="step"><div class="num">5</div><div><b>Reempacota e testa</b><p>Monta o binário novo numa pasta temporária e roda <code>claude --version</code> nele. Só se passar é que ele substitui o <code>claude.exe</code>. Se o arquivo estiver em uso por uma sessão aberta, o antigo é renomeado para <code>claude.exe.tweakcc-old-*</code> antes.</p></div></div>
       <div class="arrow"></div>
       <div class="step"><div class="num">6</div><div><b>Theme, status line e Windows Terminal</b><p>Grava o theme <code>copilot-face</code>, seleciona no <code>settings.json</code>, salva o estado em <code>~/.tweakcc/face.json</code> e instala a status line e o color scheme.</p></div></div>
       <div class="arrow"></div>
@@ -301,7 +301,7 @@
   <h3>Redes de segurança</h3>
   <div class="grid2">
     <div class="card"><h4>Tudo ou nada</h4><p>Se um patch falha, nenhum é gravado. O Claude Code nunca fica pela metade.</p></div>
-    <div class="card"><h4>Teste antes de trocar</h4><p>O binário novo precisa responder <code>--version</code> antes de substituir o original.</p></div>
+    <div class="card"><h4>Teste antes de trocar</h4><p>O binário novo precisa responder <code>--version</code> antes de substituir o original. Se o original estiver em uso, ele é renomeado e não sobrescrito, então as sessões abertas não caem.</p></div>
     <div class="card"><h4>Backup sempre limpo</h4><p>O patch deixa um marcador (<code>__tweakcc</code>) no binário. Um binário com esse marcador nunca é aceito como backup.</p></div>
     <div class="card"><h4>Backup conferido</h4><p>O <code>cara.ps1</code> confere cada arquivo por SHA-256 ao guardar e ao repor.</p></div>
   </div>
@@ -376,7 +376,7 @@
 <section id="problemas">
   <h2><span class="n">06</span>Problemas comuns</h2>
   <div class="grid2">
-    <div class="card"><h4>"Há sessões do Claude Code abertas"</h4><p>Feche todas, inclusive as do VS Code, e rode de novo. O Windows não deixa trocar um <code>.exe</code> em uso.</p></div>
+    <div class="card"><h4>Sessão aberta sem o visual novo</h4><p>Sessões que já estavam abertas continuam rodando o executável antigo (<code>claude.exe.tweakcc-old-*</code>). Feche e abra de novo. A cópia antiga é apagada na próxima execução.</p></div>
     <div class="card"><h4>O visual sumiu</h4><p>Foi um update do Claude Code. Rode <code>.\face\atualizar.ps1</code>.</p></div>
     <div class="card"><h4>"A cara já foi aplicada"</h4><p>O <code>cara.ps1</code> já aplicou nesta versão. Pra aplicar de novo (ex.: mudou o spinner), rode <code>-Acao Reverter</code> e depois <code>-Acao Aplicar</code>.</p></div>
     <div class="card"><h4>"N face patch(es) failed"</h4><p>O Claude Code mudou o código que o patch procura. Nada foi gravado. Rode <code>.\face\atualizar.ps1</code>. Se o patch for <code>face-*</code>, precisa ajustar aqui.</p></div>

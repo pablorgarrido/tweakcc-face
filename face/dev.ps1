@@ -27,7 +27,11 @@ function Assert-ArvoreLimpa {
     if ($sujos) { throw "Ha alteracoes por gravar no repositorio:`n$($sujos -join "`n")`nGrave-as ou descarte-as primeiro." }
 }
 
-function Read-Sim($pergunta) { (Read-Host "$pergunta (s/N)") -match '^\s*s' }
+# Sem terminal interativo (por exemplo, quando um agente de IA roda o script) a resposta e "nao".
+function Read-Sim($pergunta) {
+    try { (Read-Host "$pergunta (s/N)") -match '^\s*s' }
+    catch { Write-Host "$pergunta (s/N): sem terminal interativo, fica nao."; $false }
+}
 
 # owner/nome do repositorio do remote origin (gh escolheria o upstream num fork).
 function Get-OrigemRepo {

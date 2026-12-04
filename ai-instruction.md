@@ -38,9 +38,11 @@ cd tweakcc-face
 
 O projeto fica na branch `slim`. A `main` ainda tem o código do projeto original.
 
-## Regra mais importante
+## Sessões abertas (inclusive a sua)
 
-**O binário não pode ser trocado enquanto qualquer sessão do Claude Code estiver aberta, inclusive a sua.** O `cara.ps1` se recusa a rodar nesse caso. Então você prepara tudo e, no último passo, pede para o usuário fechar todas as sessões e rodar o comando de aplicar num PowerShell comum. Não tente matar processos do Claude Code.
+Você pode aplicar com sessões do Claude Code abertas, inclusive a sua. O Windows não deixa sobrescrever um `.exe` em uso, mas deixa renomear. Então o `claude.exe` em uso vira `claude.exe.tweakcc-old-<número>` e o novo entra no lugar, que é o mesmo truque do atualizador do próprio Claude Code. As sessões abertas continuam rodando da cópia antiga, com o visual de antes. As novas já abrem com o visual novo. As cópias `.tweakcc-old-*` são apagadas na próxima execução, quando ninguém mais estiver usando. Não tente matar processos do Claude Code.
+
+Rode os scripts sempre com `-SemPausa`: sem isso eles esperam um Enter no final, e você não tem como apertar.
 
 ## Passo 1: conferir os pré-requisitos
 
@@ -78,10 +80,10 @@ Test-Path $cara    # deve ser True
 
 Se o download der 404, ainda não existe release publicada: use o modo 3B.
 
-Comando que o usuário vai rodar no passo 4:
+Comando do passo 4:
 
 ```powershell
-& "$(npm root -g)\tweakcc-face\face\cara.ps1" -Acao Aplicar
+& "$(npm root -g)\tweakcc-face\face\cara.ps1" -Acao Aplicar -SemPausa
 ```
 
 ## Passo 3B: preparar a partir do repositório
@@ -106,34 +108,32 @@ npx husky                        # ativa o pre-commit hook
 - Se lint ou testes falharem, pare e mostre o erro ao usuário antes de seguir.
 - Texto do spinner: se o usuário quiser uma frase própria, grave em `face/spinner.local.txt` (fica fora do git). Sem esse arquivo, o texto é "Trabalhando".
 
-Comando que o usuário vai rodar no passo 4 (`<repo>` é o caminho absoluto deste repositório):
+Comando do passo 4 (`<repo>` é o caminho absoluto deste repositório):
 
 ```powershell
-& "<repo>\face\cara.ps1" -Acao Aplicar
+& "<repo>\face\cara.ps1" -Acao Aplicar -SemPausa
 ```
 
-## Passo 4: aplicar (o usuário roda)
+## Passo 4: aplicar
 
-Passe o comando ao usuário com o caminho completo, pronto pra copiar, e explique:
+Rode você mesmo o comando do passo 3A ou 3B. Leva um ou dois minutos.
 
-1. Fechar **todas** as sessões do Claude Code (terminais, VS Code, etc.), inclusive esta.
-2. Abrir um PowerShell comum e rodar o comando.
-3. O script mostra cada patch com ✓. No fim aparece "Cara aplicada" e ele pede Enter pra fechar.
-4. Abrir uma sessão nova do Claude Code.
+- Deu certo: cada patch aparece com ✓, a saída termina com "Cara aplicada" e o código de saída é 0.
+- Se houver sessões abertas, o script avisa que elas só mudam de visual quando forem reabertas.
+- Erro de execution policy: rode `powershell -ExecutionPolicy Bypass -File "<caminho>\cara.ps1" -Acao Aplicar -SemPausa`.
 
-Se aparecer erro de execution policy, o comando é este:
-`powershell -ExecutionPolicy Bypass -File "<caminho>\cara.ps1" -Acao Aplicar`
+No fim, diga ao usuário pra abrir uma sessão nova do Claude Code. A sua continua com o visual de antes.
 
 ## Passo 5: se algum patch falhar
 
 O script não grava nada quando um patch falha, então o Claude Code fica intacto. O que fazer depende do modo:
 
-- **Modo 3B:** rode `.\face\atualizar.ps1` (também com as sessões fechadas). Ele busca correções no original e testa. Se os patches com falha forem `face-welcome`, `face-bypass-color` ou `face-user-pointer-color`, eles só existem neste projeto: o ajuste é no `src/patches/faceCopilot.ts`, com testes em `src/patches/faceCopilot.test.ts`.
+- **Modo 3B:** rode `.\face\atualizar.ps1 -SemPausa`. Ele busca correções no original e testa. Se os patches com falha forem `face-welcome`, `face-bypass-color` ou `face-user-pointer-color`, eles só existem neste projeto: o ajuste é no `src/patches/faceCopilot.ts`, com testes em `src/patches/faceCopilot.test.ts`.
 - **Modo 3A:** a release ainda não suporta essa versão do Claude Code. Diga isso ao usuário. A correção é feita na máquina de desenvolvimento, que depois publica uma release nova.
 
 ## Passo 6: conferir que funcionou
 
-Depois que o usuário abrir uma sessão nova, peça para ele conferir:
+Peça ao usuário pra abrir uma sessão nova e conferir:
 
 - uma welcome box com o mascote azul e roxo e "… uses AI."
 - o spinner `_` piscando com "Trabalhando…"
@@ -147,14 +147,14 @@ Arquivos que devem existir: `~/.tweakcc/face.json`, `~/.tweakcc/native-binary.ba
 O Claude Code se atualiza sozinho, e cada update troca o `claude.exe` e leva os patches embora. O theme continua, mas a welcome box, o spinner e o input voltam ao padrão. Nada avisa: o usuário percebe porque o visual some. Se ele pedir pra "aplicar de novo" ou "atualizar o visual", ou apontar este arquivo outra vez, siga este caminho:
 
 1. Confira a versão (`claude --version`) e se o visual sumiu mesmo.
-2. **Modo 3A:** atualize o pacote com o mesmo `npm i -g …/tweakcc-face.tgz` do passo 3A, que pega a release mais nova, e peça ao usuário pra rodar o `cara.ps1` de novo (passo 4). O `cara.ps1` percebe sozinho que o Claude Code mudou: repõe o backup antigo, faz backup da versão nova e aplica.
-3. **Modo 3B:** `git pull`, e peça ao usuário pra rodar `.acetualizar.ps1` com as sessões fechadas. Ele tenta aplicar e, se algum patch falhar, busca correções no projeto original (passo 5).
+2. **Modo 3A:** atualize o pacote com o mesmo `npm i -g …/tweakcc-face.tgz` do passo 3A, que pega a release mais nova, e rode o `cara.ps1` de novo (passo 4). O `cara.ps1` percebe sozinho que o Claude Code mudou: repõe o backup antigo, faz backup da versão nova e aplica.
+3. **Modo 3B:** `git pull` e rode `.\face\atualizar.ps1 -SemPausa`. Ele tenta aplicar e, se algum patch falhar, busca correções no projeto original (passo 5). As perguntas de commit, push e release ficam sem resposta e valem "não": deixe isso pro usuário.
 4. Se a release mais nova ainda não suporta essa versão do Claude Code (os patches falham), explique ao usuário que a correção é feita no repositório e publicada numa release nova, e que até lá o Claude Code segue funcionando normalmente, só sem o visual.
 
 ## Como desfazer
 
 ```powershell
-& "<caminho>\face\cara.ps1" -Acao Reverter     # também com todas as sessões fechadas
+& "<caminho>\face\cara.ps1" -Acao Reverter -SemPausa
 ```
 
 ## O que não fazer

@@ -3,7 +3,7 @@ import { Command } from 'commander';
 import chalk from 'chalk';
 
 import { updateConfigFile } from './config';
-import { enableDebug, enableVerbose } from './utils';
+import { enableDebug, enableVerbose, removeAsideCopies } from './utils';
 import { startupCheck } from './startup';
 import {
   formatNotFoundError,
@@ -84,6 +84,10 @@ async function applyFace(face: FaceId): Promise<void> {
     process.exit(1);
   }
   const { ccInstInfo } = startupCheckInfo;
+  // Copies an earlier run moved aside while a session was using them.
+  await removeAsideCopies(
+    ccInstInfo.nativeInstallationPath ?? ccInstInfo.cliPath!
+  );
   console.log(
     `Claude Code ${ccInstInfo.version}: ${ccInstInfo.nativeInstallationPath ?? ccInstInfo.cliPath}`
   );

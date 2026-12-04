@@ -43,9 +43,26 @@ function Find-Node {
     throw 'Nao encontrei o node.exe. Nada foi alterado.'
 }
 
-function Assert-ClaudeFechado {
-    $abertos = @(Get-Process -Name claude -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe })
-    if ($abertos.Count) { throw "Ha $($abertos.Count) sessao(oes) do Claude Code abertas. Feche todas e volte a tentar." }
+# Um claude.exe em uso nao pode ser sobrescrito, mas pode ser renomeado (o
+# atualizador do proprio Claude Code faz o mesmo com claude.exe.old.*). As
+# sessoes abertas seguem a correr da copia renomeada; as novas abrem o ficheiro novo.
+$sufixoAntigo = '.tweakcc-old-'
+function Get-SessoesAbertas { @(Get-Process -Name claude -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }).Count }
+
+function Remove-CopiasAntigas {
+    # Apaga as copias postas de lado numa execucao anterior; as que ainda estao em uso ficam para a proxima.
+    Get-ChildItem -LiteralPath (Split-Path $exe -Parent) -Filter "$(Split-Path $exe -Leaf)$sufixoAntigo*" -ErrorAction SilentlyContinue |
+        ForEach-Object { try { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction Stop } catch {} }
+}
+
+function Copy-SobreEmUso($origem, $destino) {
+    try { Copy-Item -LiteralPath $origem $destino -Force -ErrorAction Stop; return } catch {
+        if (-not (Test-Path -LiteralPath $destino)) { throw }
+    }
+    $deLado = "$destino$sufixoAntigo$([DateTimeOffset]::Now.ToUnixTimeMilliseconds())"
+    Rename-Item -LiteralPath $destino -NewName (Split-Path $deLado -Leaf)
+    try { Copy-Item -LiteralPath $origem $destino -Force -ErrorAction Stop }
+    catch { Rename-Item -LiteralPath $deLado -NewName (Split-Path $destino -Leaf); throw }
 }
 
 function Restore-Original($m) {
@@ -61,7 +78,7 @@ function Restore-Original($m) {
         if ((Get-Sha $destino) -eq $o.sha) { continue }
         # Guarda a versao atual antes de a substituir (alteracoes feitas depois de aplicar).
         if ($nome -ne 'claude' -and (Test-Path -LiteralPath $destino)) { Copy-Item -LiteralPath $destino (Join-Path $extra $nome) -Force }
-        if ($o.existia) { Copy-Item -LiteralPath (Join-Path $backup $nome) $destino -Force }
+        if ($o.existia) { Copy-SobreEmUso (Join-Path $backup $nome) $destino }
         else { Remove-Item -LiteralPath $destino -Force -ErrorAction SilentlyContinue }
         if ((Get-Sha $destino) -ne $o.sha) { $falhas += $destino }
     }
@@ -74,7 +91,8 @@ function Restore-Original($m) {
 }
 
 try {
-    Assert-ClaudeFechado
+    Remove-CopiasAntigas
+    $sessoes = Get-SessoesAbertas
     $m = if (Test-Path -LiteralPath $manifestFile) { Get-Content -LiteralPath $manifestFile -Raw | ConvertFrom-Json }
 
     if ($Acao -eq 'Aplicar') {
@@ -125,6 +143,7 @@ try {
             throw 'Nao foi aplicado. O original foi reposto.'
         }
         Write-Host "`nCara aplicada. Copia de seguranca em $backup" -ForegroundColor Green
+        if ($sessoes) { Write-Host "Ha $sessoes sessao(oes) do Claude Code abertas: so mudam de visual quando forem reabertas." }
     }
     else {
         if (-not $m) { throw 'Nao ha copia de seguranca ativa: a cara nao esta aplicada por este atalho.' }
@@ -134,6 +153,7 @@ try {
         if (Test-Path -LiteralPath $guardado) { Remove-Item -LiteralPath $guardado -Recurse -Force }
         Move-Item -LiteralPath $backup $guardado
         Write-Host "`nOriginal reposto e verificado por SHA-256. A copia usada ficou em $guardado" -ForegroundColor Green
+        if ($sessoes) { Write-Host "Ha $sessoes sessao(oes) do Claude Code abertas: so mudam de visual quando forem reabertas." }
     }
     $codigo = 0
 } catch {
