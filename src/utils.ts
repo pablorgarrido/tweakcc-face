@@ -123,56 +123,6 @@ async function modeToPreserve(
  * rename is also required for its own sake; replacing the bytes of the existing
  * inode in place revives a "Code Signature Invalid" SIGKILL.
  */
-/** Suffix of the copies a running executable is moved aside to on Windows. */
-export const ASIDE_SUFFIX = '.tweakcc-old-';
-
-/**
- * Renames `src` onto `dest`. On Windows a running executable cannot be
- * replaced, but it can be renamed: when the plain rename is refused, `dest` is
- * moved aside to `<dest>.tweakcc-old-<time>` first — what Claude Code's own
- * updater does with `claude.exe.old.*`. Sessions already open keep running
- * from the moved copy; new ones start the new file. The copy is removed later
- * by `removeAsideCopies`, once nothing runs from it.
- */
-export async function renameOver(src: string, dest: string): Promise<void> {
-  try {
-    await fs.rename(src, dest);
-    return;
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    if (
-      process.platform !== 'win32' ||
-      !['EPERM', 'EACCES', 'EBUSY'].includes(code ?? '')
-    ) {
-      throw error;
-    }
-  }
-  const aside = `${dest}${ASIDE_SUFFIX}${Date.now()}`;
-  await fs.rename(dest, aside);
-  try {
-    await fs.rename(src, dest);
-  } catch (error) {
-    await fs.rename(aside, dest);
-    throw error;
-  }
-  debug(`Moved the running ${dest} aside to ${aside}`);
-}
-
-/** Deletes the copies `renameOver` moved aside, skipping any still running. */
-export async function removeAsideCopies(filePath: string): Promise<void> {
-  const dir = path.dirname(filePath);
-  const prefix = path.basename(filePath) + ASIDE_SUFFIX;
-  let names: string[];
-  try {
-    names = await fs.readdir(dir);
-  } catch {
-    return;
-  }
-  for (const name of names.filter(n => n.startsWith(prefix))) {
-    await fs.rm(path.join(dir, name), { force: true }).catch(() => {});
-  }
-}
-
 async function stageAndRename(
   filePath: string,
   mode: number,
@@ -183,7 +133,7 @@ async function stageAndRename(
   try {
     await write(tmpPath);
     await fs.chmod(tmpPath, mode);
-    await renameOver(tmpPath, filePath);
+    await fs.rename(tmpPath, filePath);
   } catch (error) {
     try {
       await fs.unlink(tmpPath);

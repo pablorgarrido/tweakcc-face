@@ -117,7 +117,7 @@ export const COPILOT_POINTER_COLOR = C.blue;
 /**
  * The spinner text, e.g. "_ Trabalhando…" with the "_" blinking. A local
  * override comes from TWEAKCC_FACE_SPINNER; it is read at apply time and
- * recorded in face.json so --auto applies the same text again.
+ * recorded in face.json.
  */
 export const copilotSpinnerVerb = (): string =>
   process.env.TWEAKCC_FACE_SPINNER?.trim() || 'Trabalhando';

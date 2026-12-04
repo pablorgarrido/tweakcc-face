@@ -15,7 +15,7 @@ import {
   updateConfigFile,
 } from './config';
 import { ClaudeCodeInstallationInfo } from './types';
-import { debug, renameOver, replaceFileBreakingHardLinks } from './utils';
+import { debug, replaceFileBreakingHardLinks } from './utils';
 import {
   extractClaudeJsFromNativeInstallation,
   repackNativeInstallation,
@@ -191,8 +191,8 @@ export const applyPatches = async (
       );
       assertNativeBinaryStarts(tempBinary);
       // Land it with a same-directory rename: the live path gets a new inode
-      // (macOS caches code signatures per vnode) and a running binary is
-      // never overwritten in place.
+      // (macOS caches code signatures per vnode). On Windows this fails while
+      // a Claude Code session runs from the binary, so close them first.
       const finalPath = ccInstInfo.nativeInstallationPath;
       const staged = path.join(
         path.dirname(finalPath),
@@ -201,7 +201,7 @@ export const applyPatches = async (
       try {
         await fs.copyFile(tempBinary, staged);
         await fs.chmod(staged, fsSync.statSync(finalPath).mode);
-        await renameOver(staged, finalPath);
+        await fs.rename(staged, finalPath);
       } catch (e) {
         await fs.rm(staged, { force: true });
         throw e;

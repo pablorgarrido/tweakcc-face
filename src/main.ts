@@ -1,15 +1,11 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { Command } from 'commander';
 import chalk from 'chalk';
 
-import { CONFIG_DIR, readConfigFile, updateConfigFile } from './config';
-import { enableDebug, enableVerbose, removeAsideCopies } from './utils';
-import { fileLooksPatched } from './patchMarkers';
+import { updateConfigFile } from './config';
+import { enableDebug, enableVerbose } from './utils';
 import { startupCheck } from './startup';
 import {
-  findClaudeCodeInstallation,
   formatNotFoundError,
   InstallationDetectionError,
 } from './installationDetection';
@@ -158,89 +154,6 @@ async function applyFace(face: FaceId): Promise<void> {
   );
 }
 
-const AUTO_LOG = path.join(CONFIG_DIR, 'auto.log');
-const AUTO_LOCK = path.join(CONFIG_DIR, 'auto.lock');
-// The version whose patches failed: not retried every run, only when the
-// version changes again (or when this file is deleted).
-const AUTO_FAILED = path.join(CONFIG_DIR, 'auto-failed.txt');
-// A run takes a minute or two; a lock older than this was left by a crash.
-const STALE_LOCK_MS = 30 * 60 * 1000;
-
-/** In --auto mode output goes to auto.log (there is no terminal to show it). */
-function logToFile(): void {
-  chalk.level = 0;
-  fs.mkdirSync(CONFIG_DIR, { recursive: true });
-  const write =
-    (original: (...a: unknown[]) => void) =>
-    (...args: unknown[]) => {
-      const line = args.map(String).join(' ');
-      fs.appendFileSync(
-        AUTO_LOG,
-        `${new Date().toISOString()} ${line}
-`
-      );
-      original(...args);
-    };
-  console.log = write(console.log);
-  console.warn = write(console.warn);
-  console.error = write(console.error);
-}
-
-function takeLock(): boolean {
-  try {
-    fs.writeFileSync(AUTO_LOCK, String(process.pid), { flag: 'wx' });
-    return true;
-  } catch {
-    const age = Date.now() - fs.statSync(AUTO_LOCK).mtimeMs;
-    if (age < STALE_LOCK_MS) return false;
-    fs.rmSync(AUTO_LOCK, { force: true });
-    return takeLock();
-  }
-}
-
-/**
- * --auto: keeps the chosen face after Claude Code updates itself. An update
- * replaces the binary and with it the patches, so when the face is Copilot
- * and the installed binary no longer carries the patch marker, the face is
- * applied again (the new version is backed up first, as on any run). With the
- * original face, or a binary still patched, it does nothing.
- */
-async function autoMode(): Promise<void> {
-  const state = await readFaceState();
-  if (state?.face !== 'copilot') return;
-  // Keep the spinner text the face was applied with (cara.ps1 passes the
-  // personal one through the environment, which a scheduled run does not have).
-  if (!process.env.TWEAKCC_FACE_SPINNER?.trim() && state.spinner) {
-    process.env.TWEAKCC_FACE_SPINNER = state.spinner;
-  }
-
-  const config = await readConfigFile();
-  const ccInstInfo = await findClaudeCodeInstallation(config, {
-    interactive: false,
-  });
-  if (!ccInstInfo) return;
-  const target = ccInstInfo.nativeInstallationPath ?? ccInstInfo.cliPath!;
-  await removeAsideCopies(target);
-  if (await fileLooksPatched(target)) return;
-  const failedBefore = fs.existsSync(AUTO_FAILED)
-    ? fs.readFileSync(AUTO_FAILED, 'utf8').trim()
-    : '';
-  if (failedBefore === ccInstInfo.version) return;
-
-  if (!takeLock()) return;
-  // applyFace exits the process on a failure, so `finally` would not run.
-  process.on('exit', code => {
-    if (code !== 0) fs.writeFileSync(AUTO_FAILED, ccInstInfo.version);
-    fs.rmSync(AUTO_LOCK, { force: true });
-  });
-  logToFile();
-  console.log(
-    `Claude Code ${ccInstInfo.version} has no face (updated?): applying Copilot again.`
-  );
-  await applyFace('copilot');
-  fs.rmSync(AUTO_FAILED, { force: true });
-}
-
 const program = new Command()
   .name('tweakcc-face')
   .description(
@@ -252,10 +165,6 @@ const program = new Command()
     'face to apply: copilot or original (asks when no name is given)'
   )
   .option('--restore', 'same as --face original')
-  .option(
-    '--auto',
-    'apply the Copilot face again if a Claude Code update removed it (for a scheduled task)'
-  )
   .option('-d, --debug', 'show debug output')
   .option('-v, --verbose', 'show the diff of every patch')
   .parse();
@@ -263,7 +172,6 @@ const program = new Command()
 const options = program.opts<{
   face?: string | true;
   restore?: boolean;
-  auto?: boolean;
   debug?: boolean;
   verbose?: boolean;
 }>();
@@ -271,10 +179,6 @@ if (options.debug) enableDebug();
 if (options.verbose) enableVerbose();
 
 try {
-  if (options.auto) {
-    await autoMode();
-    process.exit(0);
-  }
   let face: FaceId | null;
   if (options.restore) face = 'original';
   else if (typeof options.face === 'string') face = parseFaceArg(options.face);
