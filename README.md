@@ -23,7 +23,7 @@ Testado no Claude Code **2.1.336** (instalação nativa no Windows): todos os pa
 
 ## Instalar em outra máquina
 
-Precisa de Node.js 20+. Cada [release](https://github.com/pablorgarrido/tweakcc-face/releases) já vem com o pacote pronto, sem precisar de build:
+Não precisa clonar o repositório: precisa só de Node.js 20+. Cada [release](https://github.com/pablorgarrido/tweakcc-face/releases) já vem com o pacote pronto, sem build:
 
 ```powershell
 npm i -g https://github.com/pablorgarrido/tweakcc-face/releases/latest/download/tweakcc-face.tgz

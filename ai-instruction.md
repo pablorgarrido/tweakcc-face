@@ -2,7 +2,7 @@
 
 Você é um agente de IA (provavelmente rodando dentro do Claude Code) e o usuário apontou este arquivo. O objetivo é deixar o **tweakcc-face** instalado e o visual Copilot aplicado no Claude Code desta máquina. Siga os passos na ordem, confira cada um e fale com o usuário em português do Brasil.
 
-Se você está lendo este arquivo pelo GitHub e ainda não tem o repositório na máquina, a versão em texto puro está em https://raw.githubusercontent.com/pablorgarrido/tweakcc-face/slim/ai-instruction.md. O passo 0 explica como baixar o projeto.
+**Não é preciso clonar o repositório pra usar.** O padrão é instalar o pacote pronto da última release com `npm i -g` (passo 3A): sem git, sem build. Clone só se o usuário quiser mexer no código (passo 3B). Este arquivo pode ser lido direto do GitHub em texto puro: https://raw.githubusercontent.com/pablorgarrido/tweakcc-face/slim/ai-instruction.md
 
 Visão geral do projeto: `README.md`. Manual visual com fluxos e estrutura: `docs/manual.html` (online em https://pablorgarrido.github.io/tweakcc-face/manual.html).
 
@@ -23,13 +23,13 @@ O espaço vai quase todo para os backups do `claude.exe` original. São cópias 
 | `~/.tweakcc/native-binary.backup` (base dos patches)                                                           | ~360 MB        |
 | `%LOCALAPPDATA%	weakcc-face-backup` (backup do `cara.ps1`)                                                      | ~360 MB        |
 | `%LOCALAPPDATA%	weakcc-face-backup-anterior` (backup da aplicação anterior, existe depois da segunda aplicação) | ~360 MB        |
-| Clone do repositório (só no modo 3B), com `node_modules`                                                       | ~300 MB        |
+| Clone do repositório, só no modo 3B (desenvolvimento), com `node_modules`                                      | ~300 MB        |
 
-Total: ~0,8 GB só para usar e até ~1,4 GB no modo de desenvolvimento. Os backups são substituídos a cada update, não acumulam. Avise o usuário antes de começar se o disco estiver apertado.
+Total: ~0,8 GB pra usar (3A) e até ~1,4 GB no modo de desenvolvimento (3B). Os backups são substituídos a cada update, não acumulam. Avise o usuário antes de começar se o disco estiver apertado.
 
-## Passo 0: baixar o projeto (só no modo 3B)
+## Passo 0: clonar o projeto (só no modo 3B, pra desenvolver)
 
-Se esta pasta ainda não é um clone do repositório:
+Pule este passo no modo 3A. Pra desenvolver, se esta pasta ainda não é um clone:
 
 ```powershell
 git clone -b slim https://github.com/pablorgarrido/tweakcc-face.git
@@ -62,14 +62,10 @@ claude --version                 # Claude Code instalado
 
 ## Passo 2: escolher o modo
 
-Pergunte ao usuário, se não estiver claro:
+- **Só usar (padrão):** instala o pacote da última release. Vá para o passo 3A. É o caminho certo sempre que o usuário só quer o visual, inclusive se ele te passou o link do GitHub.
+- **Desenvolver:** só se o usuário pedir pra mexer no código, corrigir patches ou publicar releases. Vá para o passo 0 e depois para o 3B.
 
-- **Só usar** (outra máquina, sem mexer no código): instala o pacote da última release. Vá para o passo 3A.
-- **Desenvolver** (esta pasta é um clone do repositório e o usuário quer mexer no projeto): vá para o passo 3B.
-
-Se você foi chamado a partir do caminho deste arquivo dentro de um clone, o modo padrão é o **3B**.
-
-## Passo 3A: instalar pela release
+## Passo 3A: instalar pela release (sem clonar)
 
 ```powershell
 npm i -g https://github.com/pablorgarrido/tweakcc-face/releases/latest/download/tweakcc-face.tgz
@@ -78,7 +74,7 @@ $cara = Join-Path (npm root -g) 'tweakcc-face\face\cara.ps1'
 Test-Path $cara    # deve ser True
 ```
 
-Se o download der 404, ainda não existe release publicada: use o modo 3B.
+Se o download der 404, a release não foi encontrada. Confira em https://github.com/pablorgarrido/tweakcc-face/releases e avise o usuário antes de partir para o modo 3B.
 
 Comando do passo 4:
 
