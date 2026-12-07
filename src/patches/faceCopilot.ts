@@ -23,8 +23,11 @@ export interface FaceWelcomePalette {
 // the plugin render hook as the "Welcome" site. The props object of that hook
 // names the version and the model display string, so it is the anchor that
 // tells us which identifiers carry them.
+//   <= 2.1.336: {requestId:h?"site:welcome":"site:welcome:copy",props:{version:x,model:X,...
+//   2.1.337:    nt=h?"site:welcome":"site:welcome:copy",it=O||null;...so={version:E,model:ve,...
+// No brace may sit in between, so the match cannot run into other code.
 const WELCOME_SITE =
-  /requestId:[$\w]+\?"site:welcome":"site:welcome:copy",props:\{version:([$\w]+),model:([$\w]+),/;
+  /[$\w]+\?"site:welcome":"site:welcome:copy"[^{}]{0,400}?\{version:([$\w]+),model:([$\w]+),/;
 
 // The row holding the mascot and the "Claude Code vX / model / cwd" column:
 //   mo=r(g,{flexDirection:"row",gap:2,alignItems:"center",children:[io,co]})

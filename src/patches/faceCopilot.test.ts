@@ -20,6 +20,15 @@ const WELCOME_2_1_335 =
   'let re=vr,br,Cr;if(o[48]!==E)br=()=>({requestId:h?"site:welcome":"site:welcome:copy",props:{version:x,model:ee,plan:b,cwd:B,agent:E||null,isLive:h}}),o[54]=br;' +
   'return re}';
 
+// CC 2.1.337 memoizes the hook props in a variable of their own.
+const WELCOME_2_1_337 =
+  'function kXn(u){let t=v(95),hr;if(t[26]===A)hr=e(o,{bold:!0,children:"Claude Code"}),t[26]=hr;else hr=t[26];' +
+  'let io;if(t[40]!==eo||t[41]!==no)io=s(g,{flexDirection:"row",gap:2,alignItems:"center",children:[eo,no]}),t[40]=eo,t[41]=no,t[42]=io;else io=t[42];' +
+  'const rt=!q&&c;let Rr;if(t[43]!==io||t[44]!==rt)Rr=s(te,{compact:!0,children:[io,rt]}),t[43]=io,t[44]=rt,t[45]=Rr;else Rr=t[45];' +
+  'let Z=Rr;const nt=h?"site:welcome":"site:welcome:copy",it=O||null;let so;' +
+  'if(t[46]!==C||t[47]!==B||t[48]!==h||t[49]!==ve||t[50]!==it||t[51]!==E)so={version:E,model:ve,plan:C,cwd:B,agent:it,isLive:h},t[46]=C,t[52]=so;else so=t[52];' +
+  'let br;if(t[53]!==nt||t[54]!==so)br={requestId:nt,props:so},t[55]=br;else br=t[55];return Z}';
+
 type Node = { type: string; props: Record<string, unknown> };
 
 /** Evaluates the injected welcome expression with fake JSX factories. */
@@ -77,6 +86,14 @@ describe('writeFaceWelcome', () => {
     // The rest of the component (hint, render hook) is untouched.
     expect(result).toContain('vr=r(te,{compact:!0,children:[mo,st]})');
     expect(result).toContain('"site:welcome":"site:welcome:copy"');
+  });
+
+  it('replaces the header row on the CC 2.1.337 shape', () => {
+    const result = writeFaceWelcome(WELCOME_2_1_337, COPILOT_WELCOME_PALETTE)!;
+    expect(result).toContain('io=((J,JS,B,T,ver,model)=>');
+    expect(result).toContain('})(e,s,g,o,E,ve),t[40]=eo');
+    expect(result).toContain('so={version:E,model:ve,plan:C');
+    expect(() => new Function(result)).not.toThrow();
   });
 
   it('emits ASCII only (CC stores the module as Latin-1)', () => {
