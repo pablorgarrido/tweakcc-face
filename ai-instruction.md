@@ -54,9 +54,20 @@ Peça ao usuário pra abrir uma sessão nova do Claude Code e conferir:
 - o input sem borda, com `❯` azul
 - o fundo `#0d1117`. Pra isso, no Windows Terminal: Settings → perfil → Appearance → Color scheme → **Copilot (tweakcc-face)**
 
-## Depois de um update do Claude Code
+## Release nova do tweakcc-face ou update do Claude Code
 
-Cada update do Claude Code tira o visual. O theme continua, mas a welcome box, o spinner e o input voltam ao padrão. Nada roda sozinho: quando o usuário pedir pra aplicar de novo, rode os passos 2 e 3 outra vez. O `npm i -g` pega a release mais nova, e o `face.ps1` percebe que o Claude Code mudou e refaz os backups.
+Nos dois casos, rode os passos 2 e 3 de novo, e só eles. O `npm i -g` pega a release mais nova, e o `face.ps1 -Action Apply` aplica por cima:
+
+- **A cara já estava aplicada:** o `Apply` reaplica direto. A cópia de segurança do original continua a do primeiro `Apply`.
+- **O Claude Code foi atualizado:** o update já tirou a welcome box, o spinner e o input (o theme continua). O `Apply` percebe a versão nova e refaz os backups.
+
+**Não rode o `Revert` antes do `Apply`.** Ele não é necessário e só aumenta a chance de algo dar errado no meio.
+
+Nada roda sozinho: só aplique quando o usuário pedir.
+
+### Se aparecer "failed startup sanity check"
+
+O `claude.exe` patcheado é um arquivo novo, com a assinatura invalidada pelo patch. Na primeira vez que ele roda, o antivírus pode segurá-lo enquanto analisa. O tweakcc-face espera e tenta de novo, por até 5 minutos. Se ainda assim falhar, o `face.ps1` repõe o original. Nesse caso, rode o passo 3 de novo: o antivírus já conhece o arquivo e a segunda tentativa costuma passar. **Não reinstale o Claude Code por causa disso.**
 
 ## Desfazer
 

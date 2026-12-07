@@ -119,7 +119,7 @@
       <h1>tweakcc-<span>face</span></h1>
       <p>Deixa o Claude Code com o visual do GitHub Copilot CLI. Só muda a aparência: prompts, comportamento e comandos continuam iguais.</p>
       <p style="margin-bottom:16px">Este manual mostra, em poucos minutos, <b style="color:var(--white)">como funciona</b>, <b style="color:var(--white)">o que tem em cada pasta</b> e <b style="color:var(--white)">qual comando rodar em cada situação</b>.</p>
-      <span class="pill ok">testado no Claude Code 2.1.336</span><span class="pill">Windows · binário nativo</span><span class="pill">Node.js 20+</span>
+      <span class="pill ok">testado no Claude Code 2.1.337</span><span class="pill">Windows · binário nativo</span><span class="pill">Node.js 20+</span>
     </div>
     <div class="term" aria-label="Exemplo do visual Copilot no terminal">
       <div class="bar"><i></i><i></i><i></i></div>
@@ -379,7 +379,8 @@
   <div class="grid2">
     <div class="card"><h4>Sessão aberta sem o visual novo</h4><p>Sessões que já estavam abertas continuam rodando o executável antigo (<code>claude.exe.tweakcc-old-*</code>). Feche e abra de novo. A cópia antiga é apagada na próxima execução.</p></div>
     <div class="card"><h4>O visual sumiu</h4><p>Foi um update do Claude Code. Rode <code>.\face\update.ps1</code>.</p></div>
-    <div class="card"><h4>"A cara já foi aplicada"</h4><p>O <code>face.ps1</code> já aplicou nesta versão. Pra aplicar de novo (ex.: mudou o spinner), rode <code>-Action Revert</code> e depois <code>-Action Apply</code>.</p></div>
+    <div class="card"><h4>Release nova do tweakcc-face</h4><p>Instale a release e rode <code>-Action Apply</code>. Com a cara já aplicada, ele aplica por cima e mantém o backup do original. Não precisa rodar o <code>-Action Revert</code> antes.</p></div>
+    <div class="card"><h4>"failed startup sanity check"</h4><p>O antivírus segurou o <code>claude.exe</code> novo na primeira execução. O tweakcc-face espera até 5 minutos e, se falhar, o original é reposto. Rode o <code>Apply</code> de novo: na segunda vez o arquivo já é conhecido.</p></div>
     <div class="card"><h4>"N face patch(es) failed"</h4><p>O Claude Code mudou o código que o patch procura. Nada foi gravado. Rode <code>.\face\update.ps1</code>. Se o patch for <code>face-*</code>, precisa ajustar aqui.</p></div>
     <div class="card"><h4>"Falta o build"</h4><p>Rode <code>npx -y pnpm@10 install</code> e <code>npx -y pnpm@10 build</code> no repositório.</p></div>
     <div class="card"><h4>Cores certas, mas fundo errado</h4><p>No Windows Terminal, escolha o color scheme <b>Copilot (tweakcc-face)</b> no perfil que você usa.</p></div>

@@ -99,31 +99,37 @@ try {
         $node = Find-Node
         $env:PATH = "$(Split-Path $node -Parent);$env:PATH"
         if (-not (Test-Path -LiteralPath (Join-Path $repo 'dist\index.mjs'))) { throw "Falta o build. Rode 'npx -y pnpm@10 build' em $repo" }
-        if ($m -and (Get-CcVersion $exe) -eq $m.versao) { throw 'A cara ja foi aplicada. Para aplicar de novo, use primeiro o atalho de voltar atras.' }
-        if ($m) {
+        # Ja aplicada nesta versao do Claude Code (por exemplo, uma release nova do
+        # tweakcc-face): aplica de novo por cima. A copia de seguranca do primeiro
+        # Apply continua a ser a do original, para o Revert.
+        $reaplicar = [bool]($m -and (Get-CcVersion $exe) -eq $m.versao)
+        if ($reaplicar) { Write-Host 'A cara ja estava aplicada: a aplicar de novo (a copia de seguranca do original fica como esta).' }
+        elseif ($m) {
             Write-Host 'O Claude Code foi atualizado: a repor o estado original antes de aplicar de novo.'
             Restore-Original $m
         }
-        if (Test-Path -LiteralPath $backup) {
-            $anterior = "$backup-anterior"
-            if (Test-Path -LiteralPath $anterior) { Remove-Item -LiteralPath $anterior -Recurse -Force }
-            Move-Item -LiteralPath $backup $anterior
-        }
-        New-Item -ItemType Directory -Force $backup | Out-Null
-
-        Write-Host 'A criar a copia de seguranca...'
-        $m = [pscustomobject]@{ versao = (Get-CcVersion $exe); data = (Get-Date -Format s); ficheiros = [ordered]@{}; pastas = [ordered]@{} }
-        foreach ($nome in $files.Keys) {
-            $sha = Get-Sha $files[$nome]
-            if ($sha) {
-                Copy-Item -LiteralPath $files[$nome] (Join-Path $backup $nome)
-                if ((Get-Sha (Join-Path $backup $nome)) -ne $sha) { throw "A copia de $($files[$nome]) nao confere. Nada foi alterado." }
+        if (-not $reaplicar) {
+            if (Test-Path -LiteralPath $backup) {
+                $anterior = "$backup-anterior"
+                if (Test-Path -LiteralPath $anterior) { Remove-Item -LiteralPath $anterior -Recurse -Force }
+                Move-Item -LiteralPath $backup $anterior
             }
-            $m.ficheiros[$nome] = @{ existia = [bool]$sha; sha = $sha }
+            New-Item -ItemType Directory -Force $backup | Out-Null
+
+            Write-Host 'A criar a copia de seguranca...'
+            $m = [pscustomobject]@{ versao = (Get-CcVersion $exe); data = (Get-Date -Format s); ficheiros = [ordered]@{}; pastas = [ordered]@{} }
+            foreach ($nome in $files.Keys) {
+                $sha = Get-Sha $files[$nome]
+                if ($sha) {
+                    Copy-Item -LiteralPath $files[$nome] (Join-Path $backup $nome)
+                    if ((Get-Sha (Join-Path $backup $nome)) -ne $sha) { throw "A copia de $($files[$nome]) nao confere. Nada foi alterado." }
+                }
+                $m.ficheiros[$nome] = @{ existia = [bool]$sha; sha = $sha }
+            }
+            foreach ($nome in $dirs.Keys) { $m.pastas[$nome] = Test-Path -LiteralPath $dirs[$nome] }
+            Save-Manifest $m
+            $m = Get-Content -LiteralPath $manifestFile -Raw | ConvertFrom-Json
         }
-        foreach ($nome in $dirs.Keys) { $m.pastas[$nome] = Test-Path -LiteralPath $dirs[$nome] }
-        Save-Manifest $m
-        $m = Get-Content -LiteralPath $manifestFile -Raw | ConvertFrom-Json
 
         try {
             Write-Host 'A aplicar a cara Copilot...'
@@ -138,6 +144,13 @@ try {
             Copy-Item (Join-Path $PSScriptRoot 'windows-terminal-copilot.json') $files.fragmento -Force
         } catch {
             Write-Warning "Falhou: $_  A repor o original..."
+            if ($reaplicar) {
+                # So o executavel: settings, theme e status line ficam como estavam,
+                # e a copia de seguranca continua a valer para o Revert.
+                if ((Get-Sha $exe) -ne $m.ficheiros.claude.sha) { Copy-SobreEmUso (Join-Path $backup 'claude') $exe }
+                if ((Get-Sha $exe) -ne $m.ficheiros.claude.sha) { throw "Nao foi aplicado e o claude.exe nao ficou igual ao original. A copia continua em $backup" }
+                throw 'Nao foi aplicado. O claude.exe original foi reposto (sem a cara); rode o Apply de novo para tentar outra vez.'
+            }
             Restore-Original $m
             Remove-Item -LiteralPath $backup -Recurse -Force   # so chega aqui com o original verificado
             throw 'Nao foi aplicado. O original foi reposto.'

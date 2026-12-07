@@ -4,7 +4,7 @@ Deixa o Claude Code com o visual do GitHub Copilot CLI: welcome box com mascote,
 
 > Inspirado no Copilot, **não oficial**. O mascote é desenho próprio, não é o da GitHub.
 
-Testado no Claude Code **2.1.336** (instalação nativa no Windows): todos os patches aplicam e o binário patcheado roda normalmente. Instalações via npm também funcionam.
+Testado no Claude Code **2.1.337** (instalação nativa no Windows): todos os patches aplicam e o binário patcheado roda normalmente. Instalações via npm também funcionam.
 
 📖 **[Manual rápido](https://pablorgarrido.github.io/tweakcc-face/manual.html)** (fluxos, estrutura e comandos) · 🤖 **[ai-instruction.md](ai-instruction.md)**: aponte esse arquivo pra um agente de IA e ele deixa tudo funcionando na máquina.
 
@@ -30,7 +30,7 @@ npm i -g https://github.com/pablorgarrido/tweakcc-face/releases/latest/download/
 tweakcc-face --face copilot
 ```
 
-Pra atualizar pra última release, é só rodar o mesmo `npm i -g`.
+Pra atualizar pra última release, é só rodar o mesmo `npm i -g` e aplicar de novo. Não precisa voltar ao original antes: com a cara já aplicada, o `tweakcc-face --face copilot` (e o `face.ps1 -Action Apply`) aplica por cima.
 
 Se quiser também a status line, o color scheme do Windows Terminal e o backup verificado por SHA-256 (veja abaixo), use o `face.ps1` que vem no pacote:
 

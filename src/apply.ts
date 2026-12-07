@@ -112,17 +112,39 @@ export const copilotPatches = (): FacePatch[] => [
   },
 ];
 
-// The first run of a freshly written ~380 MB binary can be slow: on Windows the
-// antivirus scans it in full (the patch invalidates its signature). 15s was not
-// enough on some machines, so allow a minute.
+// The first run of a freshly written ~380 MB binary can be held: the patch
+// invalidates its signature, so on Windows the antivirus scans it and may wait
+// for a cloud verdict on a file it has never seen ("block at first sight"),
+// with the process silent meanwhile. The verdict is kept per file hash, so a
+// later run of the same bytes starts at once. A timed-out run is retried
+// instead of failing the apply.
 const SANITY_CHECK_TIMEOUT_MS = 60000;
+const SANITY_CHECK_ATTEMPTS = 5;
 
 const assertNativeBinaryStarts = (binaryPath: string) => {
-  const started = Date.now();
-  const result = spawnSync(binaryPath, ['--version'], {
+  let started = Date.now();
+  let result = spawnSync(binaryPath, ['--version'], {
     encoding: 'utf8',
     timeout: SANITY_CHECK_TIMEOUT_MS,
   });
+  for (
+    let attempt = 2;
+    attempt <= SANITY_CHECK_ATTEMPTS &&
+    (result.error as NodeJS.ErrnoException | undefined)?.code === 'ETIMEDOUT';
+    attempt++
+  ) {
+    if (attempt === 2) {
+      console.log(
+        'The new claude.exe has not answered yet: the antivirus is probably ' +
+          'checking it (first run of a new file). Waiting…'
+      );
+    }
+    started = Date.now();
+    result = spawnSync(binaryPath, ['--version'], {
+      encoding: 'utf8',
+      timeout: SANITY_CHECK_TIMEOUT_MS,
+    });
+  }
   const elapsed = ((Date.now() - started) / 1000).toFixed(1);
   const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
   if (
@@ -133,7 +155,7 @@ const assertNativeBinaryStarts = (binaryPath: string) => {
     const errno = result.error as NodeJS.ErrnoException | undefined;
     const reason =
       errno?.code === 'ETIMEDOUT'
-        ? `timed out after ${SANITY_CHECK_TIMEOUT_MS / 1000}s`
+        ? `no answer in ${SANITY_CHECK_ATTEMPTS} tries of ${SANITY_CHECK_TIMEOUT_MS / 1000}s`
         : errno
           ? `could not run it: ${errno.code ?? ''} ${errno.message}`.trim()
           : result.signal
