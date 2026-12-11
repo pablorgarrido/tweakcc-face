@@ -27,5 +27,8 @@ describe('welcome mod', () => {
     expect(files[`${WELCOME_MOD_NAME}/hooks/register.tsx`]).toContain(
       "component: 'Welcome'"
     );
+    expect(files[`${WELCOME_MOD_NAME}/hooks/register.tsx`]).toContain(
+      'Getting started'
+    );
   });
 });

@@ -112,8 +112,8 @@ async function applyFace(face: FaceId): Promise<void> {
         `Claude Code ${ccInstInfo.version} is compiled (Bun AOT): its binary cannot be patched, so it is left as it is.` +
           (face === 'copilot'
             ? '\nApplied through settings: colours (theme) and spinner text; ' +
-              'the welcome box is hidden by a Claude Code mod. ' +
-              'Not available on this build: the Copilot welcome box, input band without border, ' +
+              'the Copilot welcome box is drawn by a Claude Code mod. ' +
+              'Not available on this build: input band without border, ' +
               'blinking cursor, pointer and "bypass permissions" colours.'
             : '')
       )
@@ -167,14 +167,14 @@ async function applyFace(face: FaceId): Promise<void> {
   }
 
   // The welcome box: the patch draws the Copilot one; a compiled build gets
-  // the mod that hides Claude Code's own. Any other case takes the mod away.
+  // the mod that draws the same box in place of Claude Code's logo. Any other case takes the mod away.
   let welcomeMod = false;
   const claudeExe = ccInstInfo.nativeInstallationPath;
   if (claudeExe && face === 'copilot' && aot) {
     try {
       await installWelcomeMod(claudeExe);
       welcomeMod = true;
-      console.log(`Welcome box hidden by the mod ${WELCOME_MOD_ID}.`);
+      console.log(`Welcome box drawn by the mod ${WELCOME_MOD_ID}.`);
     } catch (e) {
       console.log(
         chalk.yellow(

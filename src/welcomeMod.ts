@@ -2,7 +2,7 @@
 //
 // Such a build carries no JavaScript, so the face-welcome patch cannot reach
 // the logo. Claude Code's own mod API can: the logo is the `Welcome` render
-// site, and a `ui.render` hook that answers an empty Box hides it. The mod
+// site, and a `ui.render` hook that answers a tree draws it instead. The mod
 // lives in a local marketplace under the tweakcc config folder and is
 // installed with Claude Code's own `plugin` commands, so it survives Claude
 // Code updates and is undone with `--face original`.
@@ -12,24 +12,87 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { CONFIG_DIR } from './config';
-import { getClaudeConfigDir } from './faces';
+import { COPILOT_WELCOME_PALETTE, getClaudeConfigDir } from './faces';
+import type { FaceWelcomePalette } from './patches/faceCopilot';
 import { debug } from './utils';
 
 export const WELCOME_MOD_MARKETPLACE = 'tweakcc-face';
-export const WELCOME_MOD_NAME = 'hide-welcome';
+export const WELCOME_MOD_NAME = 'copilot-welcome';
 export const WELCOME_MOD_ID = `${WELCOME_MOD_NAME}@${WELCOME_MOD_MARKETPLACE}`;
 
 export const WELCOME_MOD_DIR = () => path.join(CONFIG_DIR, 'mod');
 
-const REGISTER_TSX = `import type { Register } from 'claude-code';
+/**
+ * The hooks module: the Copilot welcome box of the face-welcome patch, drawn
+ * through Claude Code's mod API. The API has no one-sided border, so the line
+ * left of "Getting started" is a column of box-drawing bars.
+ */
+export const welcomeModRegister = (
+  palette: FaceWelcomePalette = COPILOT_WELCOME_PALETTE
+): string => `import type { Register } from 'claude-code';
 
-// The welcome logo is the \`Welcome\` render site: an empty Box hides it.
-// Where the logo is gone, Claude Code still draws its one dim line for an
-// expired trial or the Remote Control status.
+// tweakcc-face: the Copilot-style welcome box in place of Claude Code's logo.
+const P = ${JSON.stringify(palette)};
+
+// "Sonnet 5.5 with high effort" -> "Sonnet v5.5"; no model -> "Claude Code v<version>".
+const heading = (model: string, version: string): string => {
+  const m = (model || '').replace(/ with [\\w-]+ effort$/, '').trim();
+  if (!m) return 'Claude Code v' + version;
+  const k = m.match(/^(.*?\\D)\\s+(\\d+(?:\\.\\d+)*)(.*)$/);
+  return k ? k[1] + ' v' + k[2] + k[3] : m;
+};
+
 export const register: Register = on => {
   on('ui.render', { component: 'Welcome' }, ($, e) => {
-    const { Box } = $.ui.resolve(e);
-    return <Box />;
+    const { Box, Text } = $.ui.resolve(e);
+    const { version, model } = e.props;
+    const columns = e.viewport?.columns ?? 80;
+    return (
+      <Box
+        borderStyle="round"
+        borderColor={P.border}
+        paddingX={2}
+        paddingY={1}
+        flexDirection="row"
+        gap={2}
+        alignItems="center"
+      >
+        <Box flexDirection="column" flexShrink={0}>
+          <Text color={P.blue}>╭─╮╭─╮</Text>
+          <Text color={P.blue}>╰─╯╰─╯</Text>
+          <Text>
+            <Text color={P.purple}>█</Text>{' '}
+            <Text color={P.green}>▘▝</Text>{' '}
+            <Text color={P.purple}>█</Text>
+          </Text>
+          <Text color={P.purple}> ▔▔▔▔ </Text>
+        </Box>
+        <Box flexDirection="column" flexShrink={0}>
+          <Text color={P.gray}>{heading(model, version) + ' uses AI.'}</Text>
+          <Text color={P.gray}>Check for mistakes.</Text>
+        </Box>
+        {columns >= 100 ? (
+          <Box flexDirection="row" marginLeft={1} gap={2}>
+            <Box flexDirection="column" flexShrink={0}>
+              <Text color={P.border}>│</Text>
+              <Text color={P.border}>│</Text>
+              <Text color={P.border}>│</Text>
+            </Box>
+            <Box flexDirection="column">
+              <Text color={P.blue} bold>
+                Getting started
+              </Text>
+              <Text color={P.gray}>
+                Ask a question or describe a task to get going
+              </Text>
+              <Text color={P.gray}>
+                <Text color={P.white}>/model</Text> — Switch models
+              </Text>
+            </Box>
+          </Box>
+        ) : null}
+      </Box>
+    );
   });
 };
 `;
@@ -52,7 +115,7 @@ export const welcomeModFiles = (): Record<string, string> => ({
         name: WELCOME_MOD_NAME,
         version: '0.1.0',
         description:
-          'Hides the Claude Code welcome box (tweakcc-face, compiled builds).',
+          'The Copilot-style welcome box of tweakcc-face, for compiled Claude Code builds.',
         license: 'MIT',
       },
       null,
@@ -60,7 +123,7 @@ export const welcomeModFiles = (): Record<string, string> => ({
     ) + '\n',
   [`${WELCOME_MOD_NAME}/hooks/hooks.json`]:
     JSON.stringify({ modules: ['./register.tsx'] }) + '\n',
-  [`${WELCOME_MOD_NAME}/hooks/register.tsx`]: REGISTER_TSX,
+  [`${WELCOME_MOD_NAME}/hooks/register.tsx`]: welcomeModRegister(),
 });
 
 const runClaude = (

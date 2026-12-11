@@ -66,13 +66,13 @@ function Copy-SobreEmUso($origem, $destino) {
 }
 
 function Remove-ModBoasVindas {
-    # O mod que esconde a caixa de boas-vindas (Claude Code compilado) vive fora
+    # O mod que desenha a caixa de boas-vindas (Claude Code compilado) vive fora
     # dos ficheiros copiados: desinstala-o pelo proprio Claude Code.
     $estado = Join-Path $tweakDir 'face.json'
     if (-not (Test-Path -LiteralPath $estado)) { return }
     if (-not (Get-Content -LiteralPath $estado -Raw | ConvertFrom-Json).welcomeMod) { return }
     if (-not (Test-Path -LiteralPath $exe)) { return }
-    & $exe plugin uninstall 'hide-welcome@tweakcc-face' --scope user *> $null
+    & $exe plugin uninstall 'copilot-welcome@tweakcc-face' --scope user *> $null
     & $exe plugin marketplace remove 'tweakcc-face' *> $null
 }
 
@@ -171,7 +171,7 @@ try {
             Remove-Item -LiteralPath $backup -Recurse -Force   # so chega aqui com o original verificado
             throw 'Nao foi aplicado. O original foi reposto.'
         }
-        if ($soDefinicoes) { Write-Host "`nCara aplicada sem alterar o executavel (este Claude Code vem compilado): tema, frase do spinner e um mod que esconde a caixa de boas-vindas. Copia de seguranca em $backup" -ForegroundColor Green }
+        if ($soDefinicoes) { Write-Host "`nCara aplicada sem alterar o executavel (este Claude Code vem compilado): tema, frase do spinner e um mod que desenha a caixa de boas-vindas. Copia de seguranca em $backup" -ForegroundColor Green }
         else { Write-Host "`nCara aplicada. Copia de seguranca em $backup" -ForegroundColor Green }
         if ($sessoes) { Write-Host "Ha $sessoes sessao(oes) do Claude Code abertas: so mudam de visual quando forem reabertas." }
     }
