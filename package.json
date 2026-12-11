@@ -1,6 +1,6 @@
 {
   "name": "tweakcc-face",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "supportedClaudeCode": "2.1.341",
   "type": "module",
   "description": "Gives Claude Code the look of the GitHub Copilot CLI (unofficial) and takes it back off. Based on tweakcc-fixed.",
