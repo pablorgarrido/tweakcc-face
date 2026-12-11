@@ -96,24 +96,32 @@ export const antigravityStatuslineScript = (): string => {
     path: COPILOT_STATUSLINE.path,
     branch: COPILOT_STATUSLINE.branch,
     dim: COPILOT_STATUSLINE.dim,
-    purple: COPILOT_PALETTE.lightPurple,
     yellow: COPILOT_PALETTE.yellow,
     red: COPILOT_PALETTE.red,
   };
-  return `// tweakcc-face: Copilot-styled status line for Antigravity CLI (agy).
+  return `// tweakcc-face: Copilot-styled 2-line status line for Antigravity CLI (agy).
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
 const FALLBACK = ${JSON.stringify(fallbackPalette)};
+const COMPACT_WARN_TOKENS = 300_000;
+const COMPACT_TARGET_TOKENS = 400_000;
 
-const rgb = (hex, bold = false) => {
+const QUOTA_META = {
+  'gemini-5h': { order: 0, label: '5h', group: 'gemini' },
+  'gemini-weekly': { order: 1, label: '7d', group: 'gemini' },
+  '3p-5h': { order: 2, label: '5h_3P', group: '3p' },
+  '3p-weekly': { order: 3, label: '7d_3P', group: '3p' },
+};
+
+const rgb = (hex, isBold = false) => {
   const m = /^#([0-9a-f]{6})$/i.exec(hex || '');
   if (!m) return '';
   const n = parseInt(m[1], 16);
   const code = '38;2;' + (n >> 16) + ';' + ((n >> 8) & 255) + ';' + (n & 255);
-  return '\\x1b[' + (bold ? '1;' : '') + code + 'm';
+  return '\\x1b[' + (isBold ? '1;' : '') + code + 'm';
 };
 
 const readFaceStatusline = () => {
@@ -131,12 +139,29 @@ const resolveGitBranch = (cwd, vcsType) => {
   try {
     return execFileSync('git', ['-C', cwd, 'rev-parse', '--abbrev-ref', 'HEAD'], {
       encoding: 'utf8',
-      timeout: 500,
+      timeout: 1000,
       stdio: ['ignore', 'pipe', 'ignore'],
     }).trim();
   } catch {
     return '';
   }
+};
+
+const fmtTokens = n => {
+  if (n >= 1_000_000) return \`\${+(n / 1_000_000).toFixed(n % 1_000_000 ? 1 : 0)}M\`;
+  if (n >= 1_000) return \`\${Math.round(n / 1_000)}k\`;
+  return String(n);
+};
+
+const fmtDuration = ms => {
+  if (ms <= 0) return '--';
+  const totalMin = Math.floor(ms / 60_000);
+  const d = Math.floor(totalMin / 1440);
+  const h = Math.floor((totalMin % 1440) / 60);
+  const m = totalMin % 60;
+  if (d > 0) return \`\${d}d\${h}h\`;
+  if (h > 0) return \`\${h}h\${String(m).padStart(2, '0')}m\`;
+  return \`\${m}m\`;
 };
 
 let raw = '';
@@ -156,39 +181,91 @@ process.stdin.on('end', () => {
   const face = readFaceStatusline();
   const cModel = rgb(face?.model || FALLBACK.model, true);
   const cPath = rgb(face?.path || FALLBACK.path);
-  const cBranch = rgb(face?.branch || FALLBACK.branch);
+  const cGreen = rgb(face?.branch || FALLBACK.branch);
   const cDim = rgb(face?.dim || FALLBACK.dim);
-  const cPurple = rgb(FALLBACK.purple);
   const cYellow = rgb(FALLBACK.yellow);
   const cRed = rgb(FALLBACK.red);
+  const bold = '\\x1b[1m';
   const reset = '\\x1b[0m';
+  const levelColor = pct => (pct >= 85 ? cRed : pct >= 60 ? cYellow : cGreen);
+
+  const width = Math.max(10, Math.min(30, (payload.terminal_width || 100) - 70));
+  const cw = payload.context_window || {};
+  const windowSize = cw.context_window_size || 0;
+  const usedPctRaw = typeof cw.used_percentage === 'number' ? cw.used_percentage : null;
+  const usedPct = usedPctRaw !== null ? Math.max(0, Math.min(100, Math.round(usedPctRaw))) : 0;
+  const usedTokens =
+    windowSize > 0 && usedPctRaw !== null
+      ? Math.round((usedPctRaw / 100) * windowSize)
+      : (cw.total_input_tokens || 0);
+
+  let line1;
+  if (windowSize > 0) {
+    const filled =
+      usedTokens > 0 ? Math.max(1, Math.min(width, Math.round((usedPct / 100) * width))) : 0;
+    const free = width - filled;
+    let ctxColor;
+    let compactHint = '';
+    if (windowSize >= COMPACT_TARGET_TOKENS) {
+      ctxColor =
+        usedTokens >= COMPACT_TARGET_TOKENS
+          ? cRed
+          : usedTokens >= COMPACT_WARN_TOKENS
+            ? cYellow
+            : cGreen;
+      if (usedTokens >= COMPACT_TARGET_TOKENS) {
+        compactHint = \` \${bold}\${cRed}⚠ /compact\${reset}\`;
+      }
+    } else {
+      ctxColor = levelColor(usedPct);
+      if (usedPct >= 85) {
+        compactHint = \` \${bold}\${cRed}⚠ /compact\${reset}\`;
+      }
+    }
+    line1 = \`\${cDim}ctx \${reset}\${ctxColor}\${'█'.repeat(filled)}\${reset}\${cDim}\${'░'.repeat(free)}\${reset}\${bold}\${ctxColor} \${usedPct}%\${reset}\${cDim} \${fmtTokens(usedTokens)}/\${fmtTokens(windowSize)}\${reset}\${compactHint}\`;
+  } else {
+    line1 = \`\${cDim}ctx \${'░'.repeat(width)} 0% --\${reset}\`;
+  }
+
+  if (payload.quota && typeof payload.quota === 'object') {
+    const activeQuotas = Object.entries(payload.quota)
+      .filter(([, q]) => q && !q.disabled && typeof q.remaining_fraction === 'number')
+      .sort(([a], [b]) => (QUOTA_META[a]?.order ?? 10) - (QUOTA_META[b]?.order ?? 10));
+    let prevGroup = null;
+    for (const [key, q] of activeQuotas) {
+      const group = QUOTA_META[key]?.group ?? (key.startsWith('3p-') ? '3p' : 'other');
+      const sep = prevGroup !== null && prevGroup !== group ? \`  \${cDim}│\${reset}  \` : '   ';
+      prevGroup = group;
+      const label =
+        activeQuotas.length === 1
+          ? 'quota'
+          : (QUOTA_META[key]?.label ??
+            key.replace(/^(?:gemini|claude)-/, '').replace('weekly', '7d'));
+      const left = Math.max(0, Math.min(100, Math.round(q.remaining_fraction * 100)));
+      const used = 100 - left;
+      const resetMs =
+        typeof q.reset_in_seconds === 'number' && q.reset_in_seconds > 0
+          ? q.reset_in_seconds * 1000
+          : q.reset_time
+            ? Date.parse(q.reset_time) - Date.now()
+            : 0;
+      line1 += \`\${sep}\${cDim}\${label} \${reset}\${bold}\${levelColor(used)}\${left}%\${reset}\${cDim} livre · \${fmtDuration(resetMs)}\${reset}\`;
+    }
+  }
 
   const model = payload.model?.display_name || payload.model?.id || 'Antigravity';
   const rawEffort = payload.model?.effort;
   const effort = typeof rawEffort === 'string' ? rawEffort.trim() : '';
-  const showEffort = effort && !model.toLowerCase().includes(effort.toLowerCase());
+  const showEffort =
+    effort && !model.toLowerCase().includes('(' + effort.toLowerCase() + ')');
   const effortStr = showEffort ? \` \${cDim}(\${effort})\${reset}\` : '';
 
-  const cycleMode = typeof payload.cycle_mode === 'string' ? payload.cycle_mode.trim() : '';
-  const modeStr = cycleMode ? \` \${cDim}·\${reset} \${cPurple}\${cycleMode}\${reset}\` : '';
-
-  const cwd = payload.cwd || payload.workspace?.current_dir || '';
-  const cwdStr = cwd ? \`  \${cPath}"\${cwd}"\${reset}\` : '';
-
+  const cwd = payload.cwd || payload.workspace?.current_dir || process.cwd();
   const branch = resolveGitBranch(cwd, payload.vcs?.type);
-  const branchStr = branch ? \` \${cDim}-\${reset} \${cBranch}branch: \${branch}\${reset}\` : '';
+  const branchStr = branch ? \` \${cDim}-\${reset} \${cGreen}branch: \${branch}\${reset}\` : '';
+  const line2 = \`\${cModel}\${model}\${reset}\${effortStr}  \${cPath}"\${cwd}"\${reset}\${branchStr}\`;
 
-  const pct = payload.context_window?.used_percentage;
-  let ctxStr = '';
-  if (typeof pct === 'number' && pct > 0) {
-    const rounded = Math.round(pct);
-    const ctxColor = rounded >= 85 ? cRed : rounded >= 60 ? cYellow : cBranch;
-    ctxStr = \` \${cDim}·\${reset} \${ctxColor}ctx \${rounded}%\${reset}\`;
-  }
-
-  process.stdout.write(
-    \`\${cModel}\${model}\${reset}\${effortStr}\${modeStr}\${cwdStr}\${branchStr}\${ctxStr}\`
-  );
+  process.stdout.write(\`\${line1}\\n\${line2}\`);
 });
 `;
 };

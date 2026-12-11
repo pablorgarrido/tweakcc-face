@@ -284,47 +284,71 @@ describe('applyAntigravityFace', () => {
     );
   });
 
-  it('generated statusline script formats Copilot ANSI output cleanly', async () => {
+  it('generated statusline script formats 2-line Copilot ANSI output cleanly', async () => {
     await applyAntigravityFace('copilot', null, dir, 'Trabalhando');
     const scriptPath = path.join(dir, AGY_STATUSLINE_FILENAME);
 
-    const payloadWithEffortInName = {
+    const payloadFull = {
       cwd: dir,
+      terminal_width: 100,
       model: {
         id: 'Gemini 4 Argon (Medium)',
         display_name: 'Gemini 4 Argon (Medium)',
         effort: 'medium',
       },
-      cycle_mode: 'plan',
-      context_window: { used_percentage: 42.4 },
+      context_window: { context_window_size: 1_000_000, used_percentage: 0 },
+      quota: {
+        'gemini-5h': { remaining_fraction: 0.61, reset_in_seconds: 7200 },
+        'gemini-weekly': { remaining_fraction: 0.9, reset_in_seconds: 594000 },
+        '3p-5h': { remaining_fraction: 1, reset_in_seconds: 0 },
+        '3p-weekly': { remaining_fraction: 1, reset_in_seconds: 0 },
+      },
     };
     const res1 = spawnSync(process.execPath, [scriptPath], {
-      input: JSON.stringify(payloadWithEffortInName),
+      input: JSON.stringify(payloadFull),
       encoding: 'utf8',
     });
     expect(res1.status).toBe(0);
-    // Contains Copilot blue RGB escape for model
-    expect(res1.stdout).toContain('\x1b[1;38;2;65;132;244m');
-    expect(res1.stdout).toContain('Gemini 4 Argon (Medium)');
-    // Does not duplicate (medium) since it is already in display_name
-    expect(res1.stdout).not.toContain(
-      '(Medium) \x1b[38;2;110;118;129m(medium)'
-    );
-    expect(res1.stdout).toContain('plan');
-    expect(res1.stdout).toContain(`"${dir}"`);
-    expect(res1.stdout).toContain('ctx 42%');
+    const lines1 = res1.stdout.split('\n');
+    expect(lines1).toHaveLength(2);
+    expect(lines1[0]).toContain('ctx');
+    expect(lines1[0]).toContain('░'.repeat(30));
+    expect(lines1[0]).toContain('0%');
+    expect(lines1[0]).toContain('0/1M');
+    expect(lines1[0]).toContain('5h');
+    expect(lines1[0]).toContain('61%');
+    expect(lines1[0]).toContain('livre · 2h00m');
+    expect(lines1[0]).toContain('7d');
+    expect(lines1[0]).toContain('90%');
+    expect(lines1[0]).toContain('│');
+    expect(lines1[0]).toContain('5h_3P');
+    expect(lines1[0]).toContain('7d_3P');
+    expect(lines1[0]).toContain('livre · --');
 
-    const payloadSeparateEffort = {
+    // Line 2: Copilot blue RGB escape for model, no duplicate (medium), cwd
+    expect(lines1[1]).toContain('\x1b[1;38;2;65;132;244m');
+    expect(lines1[1]).toContain('Gemini 4 Argon (Medium)');
+    expect(lines1[1]).not.toContain('(Medium) \x1b[38;2;110;118;129m(medium)');
+    expect(lines1[1]).toContain(`"${dir}"`);
+
+    const payloadCompactWarn = {
       cwd: dir,
+      terminal_width: 100,
       model: { id: 'sonnet', display_name: 'Sonnet', effort: 'high' },
+      context_window: { context_window_size: 1_000_000, used_percentage: 42 },
     };
     const res2 = spawnSync(process.execPath, [scriptPath], {
-      input: JSON.stringify(payloadSeparateEffort),
+      input: JSON.stringify(payloadCompactWarn),
       encoding: 'utf8',
     });
     expect(res2.status).toBe(0);
-    expect(res2.stdout).toContain('Sonnet');
-    expect(res2.stdout).toContain('(high)');
+    const lines2 = res2.stdout.split('\n');
+    expect(lines2[0]).toContain('█');
+    expect(lines2[0]).toContain('42%');
+    expect(lines2[0]).toContain('420k/1M');
+    expect(lines2[0]).toContain('⚠ /compact');
+    expect(lines2[1]).toContain('Sonnet');
+    expect(lines2[1]).toContain('(high)');
 
     const resInvalid = spawnSync(process.execPath, [scriptPath], {
       input: 'not-json',
