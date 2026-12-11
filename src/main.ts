@@ -26,6 +26,7 @@ import {
 import { applyPatches, copilotPatches } from './apply';
 import { PatchResult } from './patches/index';
 import { TWEAKCC_VERSION } from './packageMeta';
+import { isAotNativeInstallation } from './nativeInstallationLoader';
 import { FaceId } from './types';
 
 async function chooseFace(): Promise<FaceId> {
@@ -93,8 +94,25 @@ async function applyFace(face: FaceId): Promise<void> {
   );
 
   const state = await readFaceState();
+  // Claude Code 2.1.339+ is compiled ahead of time: no JavaScript to patch.
+  // The face then comes from the settings alone (theme and spinner text).
+  const aot =
+    !!ccInstInfo.nativeInstallationPath &&
+    (await isAotNativeInstallation(ccInstInfo.nativeInstallationPath));
+  let binaryPatched = false;
 
-  if (face === 'copilot') {
+  if (aot) {
+    console.log(
+      chalk.yellow(
+        `Claude Code ${ccInstInfo.version} is compiled (Bun AOT): its binary cannot be patched, so it is left as it is.` +
+          (face === 'copilot'
+            ? '\nApplied through settings: colours (theme) and spinner text. ' +
+              'Not available on this build: welcome box, input band without border, ' +
+              'blinking cursor, pointer and "bypass permissions" colours.'
+            : '')
+      )
+    );
+  } else if (face === 'copilot') {
     const results = await applyPatches(ccInstInfo, copilotPatches());
     printPatchResults(results);
     const failed = results.filter(r => r.failed);
@@ -108,6 +126,7 @@ async function applyFace(face: FaceId): Promise<void> {
       );
       process.exit(1);
     }
+    binaryPatched = true;
   } else {
     const restored = ccInstInfo.nativeInstallationPath
       ? await restoreNativeBinaryFromBackup(ccInstInfo)
@@ -127,6 +146,9 @@ async function applyFace(face: FaceId): Promise<void> {
   }
 
   const theme = await applyFaceTheme(face, state);
+  if (theme.spinnerChanged) {
+    console.log(`Spinner text setting (spinnerVerbs) updated.`);
+  }
   if (theme.before !== theme.after) {
     console.log(
       `Theme setting (${theme.settingsFile}): ${theme.before ?? '(unset)'} -> ${theme.after ?? '(unset)'}`
@@ -141,6 +163,8 @@ async function applyFace(face: FaceId): Promise<void> {
   await writeFaceState({
     face,
     previousTheme: theme.previousTheme,
+    previousSpinnerVerbs: theme.previousSpinnerVerbs,
+    binaryPatched,
     ...(face === 'copilot' && {
       statusline: COPILOT_STATUSLINE,
       spinner: copilotSpinnerVerb(),

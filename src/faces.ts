@@ -165,6 +165,16 @@ export interface FaceState {
   statusline?: typeof COPILOT_STATUSLINE;
   /** The spinner text the face was applied with. */
   spinner?: string;
+  /**
+   * CC's `spinnerVerbs` setting before the face set its own; null = it was
+   * unset. Absent in a face.json written before the face used the setting.
+   */
+  previousSpinnerVerbs?: unknown;
+  /**
+   * False when only the settings could be applied (a Bun AOT Claude Code,
+   * 2.1.339+, has no JavaScript to patch): the binary was left as it was.
+   */
+  binaryPatched?: boolean;
   updatedAt: string;
 }
 
@@ -231,6 +241,53 @@ export const nextThemeSetting = (
   return { settings: next, previousTheme: null };
 };
 
+/** CC's `spinnerVerbs` setting that shows only the face's spinner text. */
+export const spinnerVerbsSetting = (verb: string) => ({
+  mode: 'replace',
+  verbs: [verb],
+});
+
+const sameJson = (a: unknown, b: unknown) =>
+  JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Decides CC's `spinnerVerbs` setting for a face, the same way as
+ * `nextThemeSetting`: copilot remembers the value in use (unless it is already
+ * the face's own) and sets the face's text; original puts the remembered value
+ * back only while the face's value is still the one set.
+ */
+export const nextSpinnerSetting = (
+  face: FaceId,
+  settings: Record<string, unknown>,
+  state: FaceState | null,
+  verb: string
+): { settings: Record<string, unknown>; previousSpinnerVerbs: unknown } => {
+  const current = settings.spinnerVerbs ?? null;
+  const ours =
+    state?.face === 'copilot' &&
+    state.spinner &&
+    'previousSpinnerVerbs' in state
+      ? spinnerVerbsSetting(state.spinner)
+      : null;
+  const next = { ...settings };
+
+  if (face === 'copilot') {
+    const previousSpinnerVerbs =
+      ours && sameJson(current, ours)
+        ? (state!.previousSpinnerVerbs ?? null)
+        : current;
+    next.spinnerVerbs = spinnerVerbsSetting(verb);
+    return { settings: next, previousSpinnerVerbs };
+  }
+
+  if (ours && sameJson(current, ours)) {
+    const previous = state!.previousSpinnerVerbs ?? null;
+    if (previous === null) delete next.spinnerVerbs;
+    else next.spinnerVerbs = previous;
+  }
+  return { settings: next, previousSpinnerVerbs: null };
+};
+
 const readJsonObject = async (
   file: string
 ): Promise<{ value: Record<string, unknown>; existed: boolean }> => {
@@ -256,18 +313,21 @@ export interface ThemeChange {
   before: string | null;
   after: string | null;
   previousTheme: string | null;
+  previousSpinnerVerbs: unknown;
+  spinnerChanged: boolean;
   backupFile: string | null;
 }
 
 /**
- * Writes or removes the face's theme file and updates the `theme` key of CC's
- * settings.json. Other keys are kept as they are. A copy of settings.json is
+ * Writes or removes the face's theme file and updates the `theme` and
+ * `spinnerVerbs` keys of CC's settings.json. Other keys are kept as they are. A copy of settings.json is
  * left next to it (`settings.json.tweakcc-face.bak`) before it is rewritten.
  */
 export const applyFaceTheme = async (
   face: FaceId,
   state: FaceState | null,
-  claudeDir = getClaudeConfigDir()
+  claudeDir = getClaudeConfigDir(),
+  spinnerVerb = copilotSpinnerVerb()
 ): Promise<ThemeChange> => {
   const settingsFile = path.join(claudeDir, 'settings.json');
   const themeFile = path.join(
@@ -277,10 +337,20 @@ export const applyFaceTheme = async (
   );
 
   const { value: settings, existed } = await readJsonObject(settingsFile);
-  const { settings: next, previousTheme } = nextThemeSetting(
+  const { settings: themed, previousTheme } = nextThemeSetting(
     face,
     settings,
     state
+  );
+  const { settings: next, previousSpinnerVerbs } = nextSpinnerSetting(
+    face,
+    themed,
+    state,
+    spinnerVerb
+  );
+  const spinnerChanged = !sameJson(
+    settings.spinnerVerbs ?? null,
+    next.spinnerVerbs ?? null
   );
 
   if (face === 'copilot') {
@@ -294,7 +364,7 @@ export const applyFaceTheme = async (
   const before = typeof settings.theme === 'string' ? settings.theme : null;
   const after = typeof next.theme === 'string' ? next.theme : null;
   let backupFile: string | null = null;
-  if (before !== after) {
+  if (before !== after || spinnerChanged) {
     if (existed) {
       backupFile = `${settingsFile}.tweakcc-face.bak`;
       await fs.copyFile(settingsFile, backupFile);
@@ -307,5 +377,14 @@ export const applyFaceTheme = async (
     await fs.rm(themeFile, { force: true });
   }
 
-  return { settingsFile, themeFile, before, after, previousTheme, backupFile };
+  return {
+    settingsFile,
+    themeFile,
+    before,
+    after,
+    previousTheme,
+    previousSpinnerVerbs,
+    spinnerChanged,
+    backupFile,
+  };
 };

@@ -10,8 +10,10 @@ import {
   COPILOT_THEME_SETTING,
   copilotThemeFile,
   FaceState,
+  nextSpinnerSetting,
   nextThemeSetting,
   parseFaceArg,
+  spinnerVerbsSetting,
 } from './faces';
 import { copilotPatches } from './apply';
 
@@ -186,6 +188,73 @@ describe('nextThemeSetting', () => {
   });
 });
 
+describe('nextSpinnerSetting', () => {
+  const applied = (previous: unknown): FaceState => ({
+    face: 'copilot',
+    previousTheme: null,
+    spinner: 'Trabalhando',
+    previousSpinnerVerbs: previous,
+    updatedAt: '',
+  });
+  const mine = { mode: 'append', verbs: ['Pensando'] };
+
+  it('copilot sets the face text and remembers an unset value as null', () => {
+    const r = nextSpinnerSetting(
+      'copilot',
+      { model: 'x' },
+      null,
+      'Trabalhando'
+    );
+    expect(r.settings).toEqual({
+      model: 'x',
+      spinnerVerbs: { mode: 'replace', verbs: ['Trabalhando'] },
+    });
+    expect(r.previousSpinnerVerbs).toBeNull();
+  });
+
+  it('copilot twice keeps the first remembered value', () => {
+    const r = nextSpinnerSetting(
+      'copilot',
+      { spinnerVerbs: spinnerVerbsSetting('Trabalhando') },
+      applied(mine),
+      'Outra frase'
+    );
+    expect(r.previousSpinnerVerbs).toEqual(mine);
+    expect(r.settings.spinnerVerbs).toEqual(spinnerVerbsSetting('Outra frase'));
+  });
+
+  it('original puts the remembered value back, or removes the key', () => {
+    const on = { spinnerVerbs: spinnerVerbsSetting('Trabalhando') };
+    expect(
+      nextSpinnerSetting('original', on, applied(mine), 'x').settings
+    ).toEqual({ spinnerVerbs: mine });
+    expect(
+      nextSpinnerSetting('original', on, applied(null), 'x').settings
+    ).toEqual({});
+  });
+
+  it('original leaves a value the user set since', () => {
+    const r = nextSpinnerSetting(
+      'original',
+      { spinnerVerbs: mine },
+      applied(null),
+      'x'
+    );
+    expect(r.settings).toEqual({ spinnerVerbs: mine });
+  });
+
+  it('original leaves the key alone for a face.json from before the setting', () => {
+    const old: FaceState = {
+      face: 'copilot',
+      previousTheme: null,
+      spinner: 'Trabalhando',
+      updatedAt: '',
+    };
+    const on = { spinnerVerbs: spinnerVerbsSetting('Trabalhando') };
+    expect(nextSpinnerSetting('original', on, old, 'x').settings).toEqual(on);
+  });
+});
+
 describe('applyFaceTheme', () => {
   let dir: string;
 
@@ -207,19 +276,27 @@ describe('applyFaceTheme', () => {
       JSON.stringify(original, null, 2)
     );
 
-    const on = await applyFaceTheme('copilot', null, dir);
+    const on = await applyFaceTheme('copilot', null, dir, 'Trabalhando');
     expect(on.before).toBeNull();
     expect(on.after).toBe(COPILOT_THEME_SETTING);
+    expect(on.spinnerChanged).toBe(true);
     expect(await read('settings.json')).toEqual({
       ...original,
       theme: COPILOT_THEME_SETTING,
+      spinnerVerbs: spinnerVerbsSetting('Trabalhando'),
     });
     expect(await read('themes/copilot-face.json')).toEqual(copilotThemeFile());
     expect(await read('settings.json.tweakcc-face.bak')).toEqual(original);
 
     const off = await applyFaceTheme(
       'original',
-      { face: 'copilot', previousTheme: on.previousTheme, updatedAt: '' },
+      {
+        face: 'copilot',
+        previousTheme: on.previousTheme,
+        spinner: 'Trabalhando',
+        previousSpinnerVerbs: on.previousSpinnerVerbs,
+        updatedAt: '',
+      },
       dir
     );
     expect(off.after).toBeNull();
@@ -230,9 +307,10 @@ describe('applyFaceTheme', () => {
   });
 
   it('creates settings.json when there is none', async () => {
-    await applyFaceTheme('copilot', null, dir);
+    await applyFaceTheme('copilot', null, dir, 'Trabalhando');
     expect(await read('settings.json')).toEqual({
       theme: COPILOT_THEME_SETTING,
+      spinnerVerbs: spinnerVerbsSetting('Trabalhando'),
     });
   });
 

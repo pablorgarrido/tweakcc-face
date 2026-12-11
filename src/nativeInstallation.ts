@@ -1085,7 +1085,12 @@ function buildVirtualBundle(
 export function extractClaudeJsFromNativeInstallation(
   nativeInstallationPath: string,
   version?: string
-): { data: Buffer | null; clearBytecode: boolean; error?: string } {
+): {
+  data: Buffer | null;
+  clearBytecode: boolean;
+  error?: string;
+  aot?: boolean;
+} {
   try {
     LIEF.logging.disable();
     const binary = LIEF.parse(nativeInstallationPath);
@@ -1106,12 +1111,29 @@ export function extractClaudeJsFromNativeInstallation(
     // version or a size threshold.
     let claudeLen = 0;
     let otherJsLen = 0;
+    let sawClaude = false;
     mapModules(bunData, bunOffsets, moduleStructSize, (module, moduleName) => {
       const len = module.contents.length;
-      if (isClaudeModule(moduleName)) claudeLen = len;
-      else if (isPatchableJsModule(moduleName, len)) otherJsLen += len;
+      if (isClaudeModule(moduleName)) {
+        sawClaude = true;
+        claudeLen = len;
+      } else if (isPatchableJsModule(moduleName, len)) otherJsLen += len;
       return undefined;
     });
+
+    // CC 2.1.339+ is compiled ahead of time (Bun AOT): the module graph is
+    // still there, but the entry module and the app modules are empty — the
+    // code is machine code. (Vendor payloads such as chart.umd.min.js keep
+    // their bytes, so the entry module is the test.) No JavaScript to patch.
+    if (sawClaude && claudeLen === 0) {
+      debug('extractClaudeJsFromNativeInstallation: Bun AOT binary, no JS');
+      return {
+        data: null,
+        clearBytecode: false,
+        aot: true,
+        error: 'Bun AOT binary: it carries no JavaScript to patch',
+      };
+    }
     const codeSplit = otherJsLen > claudeLen;
     debug(
       `extractClaudeJsFromNativeInstallation: claudeLen=${claudeLen} otherJsLen=${otherJsLen} codeSplit=${codeSplit}`

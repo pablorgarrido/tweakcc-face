@@ -137,7 +137,11 @@ try {
             if (Test-Path -LiteralPath $frase) { $env:TWEAKCC_FACE_SPINNER = (Get-Content -LiteralPath $frase -Raw -Encoding utf8).Trim() }
             & $node (Join-Path $repo 'dist\index.mjs') --face copilot
             if ($LASTEXITCODE -ne 0) { throw "O tweakcc terminou com o codigo $LASTEXITCODE." }
-            if ((Get-Sha $exe) -eq $m.ficheiros.claude.sha) { throw 'O executavel nao foi alterado.' }
+            # Claude Code 2.1.339+ (compilado, sem JavaScript): a cara vem so das
+            # definicoes e o executavel fica como esta, de proposito.
+            $estado = Get-Content -LiteralPath (Join-Path $tweakDir 'face.json') -Raw | ConvertFrom-Json
+            $soDefinicoes = $estado.binaryPatched -eq $false
+            if (-not $soDefinicoes -and (Get-Sha $exe) -eq $m.ficheiros.claude.sha) { throw 'O executavel nao foi alterado.' }
             if ((Get-CcVersion $exe) -ne $m.versao) { throw 'O executavel alterado nao arranca como devia.' }
             Copy-Item (Join-Path $PSScriptRoot 'statusline-command.sh') $files.statusline -Force
             New-Item -ItemType Directory -Force $fragDir | Out-Null
@@ -155,7 +159,8 @@ try {
             Remove-Item -LiteralPath $backup -Recurse -Force   # so chega aqui com o original verificado
             throw 'Nao foi aplicado. O original foi reposto.'
         }
-        Write-Host "`nCara aplicada. Copia de seguranca em $backup" -ForegroundColor Green
+        if ($soDefinicoes) { Write-Host "`nCara aplicada so pelas definicoes (tema e frase do spinner): este Claude Code vem compilado e o executavel nao foi alterado. Copia de seguranca em $backup" -ForegroundColor Green }
+        else { Write-Host "`nCara aplicada. Copia de seguranca em $backup" -ForegroundColor Green }
         if ($sessoes) { Write-Host "Ha $sessoes sessao(oes) do Claude Code abertas: so mudam de visual quando forem reabertas." }
     }
     else {

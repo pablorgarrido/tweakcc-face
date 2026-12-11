@@ -1,5 +1,6 @@
 import path from 'path';
 import fs from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
 import which from 'which';
 
 import {
@@ -396,14 +397,37 @@ async function extractVersionFromJsFile(cliPath: string): Promise<string> {
   return version;
 }
 
+/** `<binary> --version` -> "2.1.341", or null when it does not answer. */
+export function versionFromRunningBinary(binaryPath: string): string | null {
+  const result = spawnSync(binaryPath, ['--version'], {
+    encoding: 'utf8',
+    timeout: 60000,
+    windowsHide: true,
+  });
+  const match = `${result.stdout ?? ''}`.match(/^\s*(\d+\.\d+\.\d+)/);
+  debug(
+    `versionFromRunningBinary: ${binaryPath} -> ${match?.[1] ?? `none (status ${result.status})`}`
+  );
+  return match ? match[1] : null;
+}
+
 /**
  * Extracts version from a native binary by extracting the embedded JS.
  */
 async function extractVersionFromNativeBinary(
   binaryPath: string
 ): Promise<string> {
-  const { data: claudeJsBuffer, error: extractError } =
-    await extractClaudeJsFromNativeInstallation(binaryPath);
+  const {
+    data: claudeJsBuffer,
+    error: extractError,
+    aot,
+  } = await extractClaudeJsFromNativeInstallation(binaryPath);
+
+  // A Bun AOT build has no JS to read the version from: ask the binary.
+  if (!claudeJsBuffer && aot) {
+    const version = versionFromRunningBinary(binaryPath);
+    if (version) return version;
+  }
 
   if (!claudeJsBuffer) {
     throw new Error(

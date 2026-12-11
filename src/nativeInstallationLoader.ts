@@ -56,7 +56,12 @@ async function tryLoadNativeInstallationModule(): Promise<NativeInstallationModu
 export async function extractClaudeJsFromNativeInstallation(
   nativeInstallationPath: string,
   version?: string
-): Promise<{ data: Buffer | null; clearBytecode: boolean; error?: string }> {
+): Promise<{
+  data: Buffer | null;
+  clearBytecode: boolean;
+  error?: string;
+  aot?: boolean;
+}> {
   const mod = await tryLoadNativeInstallationModule();
   if (!mod) {
     return {
@@ -70,6 +75,19 @@ export async function extractClaudeJsFromNativeInstallation(
     nativeInstallationPath,
     version
   );
+}
+
+/**
+ * True for a Bun AOT build (Claude Code 2.1.339+): machine code, no JavaScript
+ * to patch. Only the settings-based part of a face applies to it.
+ */
+export async function isAotNativeInstallation(
+  nativeInstallationPath: string
+): Promise<boolean> {
+  const { aot } = await extractClaudeJsFromNativeInstallation(
+    nativeInstallationPath
+  );
+  return aot === true;
 }
 
 /**

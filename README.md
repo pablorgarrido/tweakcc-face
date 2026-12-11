@@ -6,6 +6,8 @@ Deixa o Claude Code com o visual do GitHub Copilot CLI: welcome box com mascote,
 
 Testado no Claude Code **2.1.337** (instalação nativa no Windows): todos os patches aplicam e o binário patcheado roda normalmente. Instalações via npm também funcionam.
 
+**Claude Code 2.1.339 ou mais recente:** essas versões vêm compiladas (Bun AOT), sem o JavaScript que os patches alteram. Nelas o `tweakcc-face` não mexe no binário e aplica só o que o Claude Code aceita por configuração: as cores (theme) e o texto do spinner (`spinnerVerbs` no `settings.json`), além da status line e do esquema do Windows Terminal. Ficam de fora a welcome box, o input em faixa sem borda, o `_` piscando e as cores do `❯` e do "bypass permissions". Como tudo fica no `settings.json`, o visual sobrevive aos updates e não é preciso fixar a versão.
+
 📖 **[Manual rápido](https://pablorgarrido.github.io/tweakcc-face/manual.html)** (fluxos, estrutura e comandos) · 🤖 **[ai-instruction.md](ai-instruction.md)**: aponte esse arquivo pra um agente de IA e ele deixa tudo funcionando na máquina.
 
 ## O que muda
@@ -14,7 +16,7 @@ Testado no Claude Code **2.1.337** (instalação nativa no Windows): todos os pa
 | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Azul, roxo, verde e tons de cinza na interface                      | Theme nativo do Claude Code (`~/.claude/themes/copilot-face.json`), selecionado no `settings.json` |
 | Welcome box com mascote, "_Modelo_ vX uses AI." e "Getting started" | Patch `face-welcome`                                                                               |
-| Spinner `_` piscando com o texto "Trabalhando…"                     | Patches `thinking-verbs` e `thinker-symbol-*`                                                      |
+| Spinner `_` piscando com o texto "Trabalhando…"                     | Patches `thinking-verbs` e `thinker-symbol-*`; o texto também vai pro `spinnerVerbs` do settings   |
 | Input numa faixa de fundo, com barra roxa e `❯` azul                | Patches `input-box-border`, `input-chevron-color` e `face-input-band`                              |
 | `❯` azul nas mensagens do usuário, com uma faixa de fundo           | Patch `face-user-pointer-color` + `userMessageBackground` do theme                                 |
 | "bypass permissions on" em roxo                                     | Patch `face-bypass-color`                                                                          |
