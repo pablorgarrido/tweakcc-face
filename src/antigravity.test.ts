@@ -131,7 +131,7 @@ describe('nextAntigravitySettings', () => {
     const noSpaceDir = path.join(
       'C:',
       'Users',
-      'pablo.garrido',
+      'jane.doe',
       '.gemini',
       'antigravity-cli'
     );
@@ -141,8 +141,8 @@ describe('nextAntigravitySettings', () => {
     expect(antigravityTitleCommand(noSpaceDir).command).toBe(
       `node ${path.join(noSpaceDir, AGY_TITLE_FILENAME)}`
     );
-    expect(formatNodeCommand('C:\\Users\\Pablo Garrido\\script.mjs')).toBe(
-      'node "C:\\Users\\Pablo Garrido\\script.mjs"'
+    expect(formatNodeCommand('C:\\Users\\Jane Doe\\script.mjs')).toBe(
+      'node "C:\\Users\\Jane Doe\\script.mjs"'
     );
   });
 
