@@ -11,6 +11,7 @@ import {
   antigravityStatuslineCommand,
   antigravityTitleCommand,
   applyAntigravityFace,
+  formatNodeCommand,
   nextAntigravitySettings,
   parseTargetArg,
 } from './antigravity';
@@ -123,6 +124,71 @@ describe('nextAntigravitySettings', () => {
     expect(r.settings).toEqual({
       colorScheme: 'solarized dark',
       statusLine: userStatus,
+    });
+  });
+
+  it('omits quotes for paths without spaces and quotes paths with spaces', () => {
+    const noSpaceDir = path.join(
+      'C:',
+      'Users',
+      'pablo.garrido',
+      '.gemini',
+      'antigravity-cli'
+    );
+    expect(antigravityStatuslineCommand(noSpaceDir).command).toBe(
+      `node ${path.join(noSpaceDir, AGY_STATUSLINE_FILENAME)}`
+    );
+    expect(antigravityTitleCommand(noSpaceDir).command).toBe(
+      `node ${path.join(noSpaceDir, AGY_TITLE_FILENAME)}`
+    );
+    expect(formatNodeCommand('C:\\Users\\Pablo Garrido\\script.mjs')).toBe(
+      'node "C:\\Users\\Pablo Garrido\\script.mjs"'
+    );
+  });
+
+  it('recognizes legacy v0.1.6 quoted commands on re-apply and revert', () => {
+    const origStatus = { type: 'command', command: 'echo orig' };
+    const legacyStatus = {
+      type: 'command',
+      command: `node "${path.join(agyDir, AGY_STATUSLINE_FILENAME)}"`,
+      enabled: true,
+    };
+    const legacyTitle = {
+      type: 'command',
+      command: `node "${path.join(agyDir, AGY_TITLE_FILENAME)}"`,
+      enabled: true,
+    };
+
+    const reapplied = nextAntigravitySettings(
+      'copilot',
+      {
+        colorScheme: AGY_COLOR_SCHEME,
+        statusLine: legacyStatus,
+        title: legacyTitle,
+      },
+      agyState('dark', origStatus, null),
+      agyDir
+    );
+    expect(reapplied.previousStatusLine).toEqual(origStatus);
+    expect(reapplied.previousTitle).toBeNull();
+    expect(reapplied.settings.statusLine).toEqual(
+      antigravityStatuslineCommand(agyDir)
+    );
+    expect(reapplied.settings.title).toEqual(antigravityTitleCommand(agyDir));
+
+    const reverted = nextAntigravitySettings(
+      'original',
+      {
+        colorScheme: AGY_COLOR_SCHEME,
+        statusLine: legacyStatus,
+        title: legacyTitle,
+      },
+      agyState('dark', origStatus, null),
+      agyDir
+    );
+    expect(reverted.settings).toEqual({
+      colorScheme: 'dark',
+      statusLine: origStatus,
     });
   });
 });

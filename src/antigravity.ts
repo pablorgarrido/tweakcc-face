@@ -50,12 +50,21 @@ export interface AntigravityCommandConfig {
   enabled: boolean;
 }
 
+/**
+ * Formats the `node <script>` command string.
+ * On Windows, `agy` runs commands via `cmd /c` with Go's `exec.Command`, which
+ * escapes embedded double quotes (`\"`), causing Node to treat `"C:\..."` as a
+ * literal relative filename. Avoid quotes whenever the path has no whitespace.
+ */
+export const formatNodeCommand = (scriptPath: string): string =>
+  /\s/.test(scriptPath) ? `node "${scriptPath}"` : `node ${scriptPath}`;
+
 /** Builds the `statusLine` settings object pointing to the generated ESM script. */
 export const antigravityStatuslineCommand = (
   agyDir: string
 ): AntigravityCommandConfig => ({
   type: 'command',
-  command: `node "${path.join(agyDir, AGY_STATUSLINE_FILENAME)}"`,
+  command: formatNodeCommand(path.join(agyDir, AGY_STATUSLINE_FILENAME)),
   enabled: true,
 });
 
@@ -64,7 +73,16 @@ export const antigravityTitleCommand = (
   agyDir: string
 ): AntigravityCommandConfig => ({
   type: 'command',
-  command: `node "${path.join(agyDir, AGY_TITLE_FILENAME)}"`,
+  command: formatNodeCommand(path.join(agyDir, AGY_TITLE_FILENAME)),
+  enabled: true,
+});
+
+const legacyQuotedCommand = (
+  agyDir: string,
+  filename: string
+): AntigravityCommandConfig => ({
+  type: 'command',
+  command: `node "${path.join(agyDir, filename)}"`,
   enabled: true,
 });
 
@@ -239,6 +257,7 @@ interface KeySpec {
     'previousColorScheme' | 'previousStatusLine' | 'previousTitle'
   >;
   targetValue: unknown;
+  legacyValues?: unknown[];
 }
 
 /**
@@ -272,11 +291,13 @@ export const nextAntigravitySettings = (
       key: 'statusLine',
       stateField: 'previousStatusLine',
       targetValue: antigravityStatuslineCommand(agyDir),
+      legacyValues: [legacyQuotedCommand(agyDir, AGY_STATUSLINE_FILENAME)],
     },
     {
       key: 'title',
       stateField: 'previousTitle',
       targetValue: antigravityTitleCommand(agyDir),
+      legacyValues: [legacyQuotedCommand(agyDir, AGY_TITLE_FILENAME)],
     },
   ];
 
@@ -287,9 +308,11 @@ export const nextAntigravitySettings = (
     previousTitle: null,
   };
 
-  for (const { key, stateField, targetValue } of specs) {
+  for (const { key, stateField, targetValue, legacyValues } of specs) {
     const current = settings[key] ?? null;
-    const isOurs = sameJson(current, targetValue);
+    const isOurs =
+      sameJson(current, targetValue) ||
+      (legacyValues?.some(v => sameJson(current, v)) ?? false);
 
     if (face === 'copilot') {
       const prior = agyState?.[stateField] ?? null;
@@ -402,15 +425,27 @@ export const applyAntigravityFace = async (
   }
 
   if (face === 'original') {
+    const isStillOurs = (
+      val: unknown,
+      currentCmd: unknown,
+      legacyCmd: unknown
+    ) => sameJson(val, currentCmd) || sameJson(val, legacyCmd);
     if (
-      !sameJson(
+      !isStillOurs(
         transition.settings.statusLine,
-        antigravityStatuslineCommand(agyDir)
+        antigravityStatuslineCommand(agyDir),
+        legacyQuotedCommand(agyDir, AGY_STATUSLINE_FILENAME)
       )
     ) {
       await fs.rm(statuslineFile, { force: true });
     }
-    if (!sameJson(transition.settings.title, antigravityTitleCommand(agyDir))) {
+    if (
+      !isStillOurs(
+        transition.settings.title,
+        antigravityTitleCommand(agyDir),
+        legacyQuotedCommand(agyDir, AGY_TITLE_FILENAME)
+      )
+    ) {
       await fs.rm(titleFile, { force: true });
     }
   }
