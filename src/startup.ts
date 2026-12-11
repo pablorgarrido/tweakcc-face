@@ -1,3 +1,4 @@
+import fs from 'node:fs/promises';
 import chalk from 'chalk';
 
 import {
@@ -18,6 +19,7 @@ import {
   StartupCheckInfo,
   TweakccConfig,
 } from './types';
+import { isAotNativeInstallation } from './nativeInstallationLoader';
 import {
   backupClijs,
   backupNativeBinary,
@@ -104,10 +106,28 @@ export async function completeStartupCheck(
     hasBackedUp = await backupOrWarn(() => backupClijs(ccInstInfo));
   }
 
+  const skipNativeBackup =
+    !!ccInstInfo.nativeInstallationPath &&
+    (await isAotNativeInstallation(ccInstInfo.nativeInstallationPath));
+  if (skipNativeBackup) {
+    debug(
+      `startupCheck: ${ccInstInfo.nativeInstallationPath} is Bun AOT; skipping native binary backup`
+    );
+    if (await doesFileExist(NATIVE_BINARY_BACKUP_FILE)) {
+      await fs.rm(NATIVE_BINARY_BACKUP_FILE, { force: true });
+      console.log(
+        chalk.dim(
+          `Removed obsolete executable backup: ${NATIVE_BINARY_BACKUP_FILE}`
+        )
+      );
+    }
+  }
+
   // Backup native binary if we don't have any backup yet (for native installations)
   let hasBackedUpNativeBinary = false;
   if (
     ccInstInfo.nativeInstallationPath &&
+    !skipNativeBackup &&
     !(await doesFileExist(NATIVE_BINARY_BACKUP_FILE))
   ) {
     debug(
@@ -139,7 +159,11 @@ export async function completeStartupCheck(
     }
 
     // Also backup native binary if version changed
-    if (ccInstInfo.nativeInstallationPath && !hasBackedUpNativeBinary) {
+    if (
+      ccInstInfo.nativeInstallationPath &&
+      !skipNativeBackup &&
+      !hasBackedUpNativeBinary
+    ) {
       debug(
         `startupCheck: real version (${realVersion}) != backed up version (${backedUpVersion}); backing up native binary`
       );

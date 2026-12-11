@@ -1,5 +1,7 @@
 export type FaceId = 'copilot' | 'original';
 
+export type TargetId = 'claude' | 'antigravity' | 'all';
+
 /**
  * config.json. Only the keys below are read; any other key (a full tweakcc
  * config shares the file) is preserved when the file is rewritten.

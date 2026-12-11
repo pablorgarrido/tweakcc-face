@@ -19,10 +19,17 @@ import {
   copilotSpinnerVerb,
   FACE_CHOICES,
   FACE_STATE_FILE,
+  FaceState,
   parseFaceArg,
   readFaceState,
   writeFaceState,
 } from './faces';
+import {
+  applyAntigravityFace,
+  getAntigravityConfigDir,
+  isAntigravityInstalled,
+  parseTargetArg,
+} from './antigravity';
 import { applyPatches, copilotPatches } from './apply';
 import { PatchResult } from './patches/index';
 import { TWEAKCC_VERSION } from './packageMeta';
@@ -32,7 +39,7 @@ import {
   removeWelcomeMod,
   WELCOME_MOD_ID,
 } from './welcomeMod';
-import { FaceId } from './types';
+import { FaceId, TargetId } from './types';
 
 async function chooseFace(): Promise<FaceId> {
   if (!process.stdin.isTTY) {
@@ -80,14 +87,21 @@ function printPatchResults(results: PatchResult[]): void {
  *  - original: restores the binary from the backup, puts the previous theme
  *    back and removes the face's theme file.
  */
-async function applyFace(face: FaceId): Promise<void> {
-  const label = FACE_CHOICES.find(c => c.id === face)!.label;
-  console.log(`Face: ${label}`);
-
-  const { startupCheckInfo } = await startupCheck({ interactive: false });
+async function applyClaudeTarget(
+  face: FaceId,
+  state: FaceState | null
+): Promise<Omit<FaceState, 'updatedAt' | 'antigravity'> | null> {
+  let startupCheckInfo;
+  try {
+    ({ startupCheckInfo } = await startupCheck({ interactive: false }));
+  } catch (error) {
+    if (error instanceof InstallationDetectionError) {
+      return null;
+    }
+    throw error;
+  }
   if (!startupCheckInfo) {
-    console.error(formatNotFoundError());
-    process.exit(1);
+    return null;
   }
   const { ccInstInfo } = startupCheckInfo;
   // Copies an earlier run moved aside while a session was using them.
@@ -98,7 +112,6 @@ async function applyFace(face: FaceId): Promise<void> {
     `Claude Code ${ccInstInfo.version}: ${ccInstInfo.nativeInstallationPath ?? ccInstInfo.cliPath}`
   );
 
-  const state = await readFaceState();
   // Claude Code 2.1.339+ is compiled ahead of time: no JavaScript to patch.
   // The face then comes from the settings alone (theme and spinner text).
   const aot =
@@ -188,7 +201,7 @@ async function applyFace(face: FaceId): Promise<void> {
     }
   }
 
-  await writeFaceState({
+  return {
     face,
     previousTheme: theme.previousTheme,
     previousSpinnerVerbs: theme.previousSpinnerVerbs,
@@ -198,15 +211,130 @@ async function applyFace(face: FaceId): Promise<void> {
       statusline: COPILOT_STATUSLINE,
       spinner: copilotSpinnerVerb(),
     }),
-    updatedAt: new Date().toISOString(),
-  });
+  };
+}
+
+async function applyAntigravityTarget(
+  face: FaceId,
+  state: FaceState | null
+): Promise<FaceState['antigravity'] | null> {
+  if (!(await isAntigravityInstalled())) {
+    return null;
+  }
+  const agyDir = getAntigravityConfigDir();
+  console.log(`Antigravity CLI: ${agyDir}`);
+
+  const agy = await applyAntigravityFace(face, state, agyDir);
+  if (agy.colorSchemeBefore !== agy.colorSchemeAfter) {
+    console.log(
+      `Antigravity colorScheme (${agy.settingsFile}): ${agy.colorSchemeBefore ?? '(unset)'} -> ${agy.colorSchemeAfter ?? '(unset)'}`
+    );
+  } else {
+    console.log(
+      `Antigravity colorScheme unchanged: ${agy.colorSchemeAfter ?? '(unset)'}`
+    );
+  }
+  if (agy.statusLineChanged) {
+    console.log(
+      `Antigravity statusLine ${face === 'copilot' ? 'configured' : 'restored'}: ${agy.statuslineFile}`
+    );
+  }
+  if (agy.titleChanged) {
+    console.log(
+      `Antigravity title ${face === 'copilot' ? 'configured' : 'restored'}: ${agy.titleFile}`
+    );
+  }
+  if (agy.backupFile) {
+    console.log(chalk.dim(`  previous settings kept in ${agy.backupFile}`));
+  }
+  if (face === 'copilot') {
+    console.log(
+      chalk.yellow(
+        'Antigravity CLI (agy) is a compiled Go binary: colours come from colorScheme "terminal" ' +
+          '(pair with the "Copilot (tweakcc-face)" Windows Terminal scheme), plus custom statusLine and title scripts. ' +
+          'Not supported by agy: welcome box, custom spinner, or borderless input band.'
+      )
+    );
+  }
+  return agy.nextState;
+}
+
+/**
+ * Applies a face to the selected target(s):
+ *  - copilot: applies the Copilot look (patches/theme/mod for Claude Code;
+ *    colorScheme "terminal" + statusLine + title for Antigravity CLI).
+ *  - original: restores binaries, settings, themes, and scripts.
+ */
+async function applyFace(face: FaceId, target: TargetId): Promise<void> {
+  const label = FACE_CHOICES.find(c => c.id === face)!.label;
+  console.log(`Face: ${label} (target: ${target})`);
+
+  const state = await readFaceState();
+  const wantClaude = target === 'claude' || target === 'all';
+  const wantAgy = target === 'antigravity' || target === 'all';
+
+  let claudeResult: Omit<FaceState, 'updatedAt' | 'antigravity'> | null = null;
+  if (wantClaude) {
+    claudeResult = await applyClaudeTarget(face, state);
+    if (!claudeResult && target === 'claude') {
+      console.error(formatNotFoundError());
+      process.exit(1);
+    }
+    if (!claudeResult) {
+      console.log(chalk.yellow('Claude Code not found: skipped.'));
+    }
+  }
+
+  let agyResult: FaceState['antigravity'] | null = null;
+  if (wantAgy) {
+    agyResult = await applyAntigravityTarget(face, state);
+    if (!agyResult && target === 'antigravity') {
+      console.error(
+        chalk.red(
+          `Error: Antigravity CLI not found (${getAntigravityConfigDir()} or "agy" in PATH).`
+        )
+      );
+      process.exit(1);
+    }
+    if (!agyResult) {
+      console.log(chalk.yellow('Antigravity CLI not found: skipped.'));
+    }
+  }
+
+  if (!claudeResult && !agyResult) {
+    console.error(
+      chalk.red('Error: neither Claude Code nor Antigravity CLI was found.')
+    );
+    process.exit(1);
+  }
+
+  const nextState: FaceState = claudeResult
+    ? {
+        ...claudeResult,
+        ...(state?.antigravity && !agyResult
+          ? { antigravity: state.antigravity }
+          : {}),
+        ...(agyResult ? { antigravity: agyResult } : {}),
+        updatedAt: new Date().toISOString(),
+      }
+    : {
+        ...(state ?? { face, previousTheme: null }),
+        ...(face === 'copilot' && {
+          statusline: COPILOT_STATUSLINE,
+          spinner: copilotSpinnerVerb(),
+        }),
+        ...(agyResult ? { antigravity: agyResult } : {}),
+        updatedAt: new Date().toISOString(),
+      };
+
+  await writeFaceState(nextState);
   console.log(chalk.dim(`Face state: ${FACE_STATE_FILE()}`));
 
   console.log(
     chalk.green(
       face === 'copilot'
-        ? 'Copilot face applied. Start a new Claude Code session to see it.'
-        : 'Original face restored. Start a new Claude Code session to see it.'
+        ? 'Copilot face applied. Start a new session to see it.'
+        : 'Original face restored. Start a new session to see it.'
     )
   );
 }
@@ -214,12 +342,17 @@ async function applyFace(face: FaceId): Promise<void> {
 const program = new Command()
   .name('tweakcc-face')
   .description(
-    'Gives Claude Code the look of the GitHub Copilot CLI, and takes it back off.'
+    'Gives Claude Code and Antigravity CLI the look of the GitHub Copilot CLI, and takes it back off.'
   )
   .version(TWEAKCC_VERSION)
   .option(
     '--face [name]',
     'face to apply: copilot or original (asks when no name is given)'
+  )
+  .option(
+    '--target <name>',
+    'target CLI: claude, antigravity (agy), or all',
+    'claude'
   )
   .option('--restore', 'same as --face original')
   .option('-d, --debug', 'show debug output')
@@ -228,6 +361,7 @@ const program = new Command()
 
 const options = program.opts<{
   face?: string | true;
+  target: string;
   restore?: boolean;
   debug?: boolean;
   verbose?: boolean;
@@ -236,6 +370,16 @@ if (options.debug) enableDebug();
 if (options.verbose) enableVerbose();
 
 try {
+  const target = parseTargetArg(options.target);
+  if (!target) {
+    console.error(
+      chalk.red(
+        `Error: unknown target "${options.target}". Use one of: claude, antigravity, all.`
+      )
+    );
+    process.exit(1);
+  }
+
   let face: FaceId | null;
   if (options.restore) face = 'original';
   else if (typeof options.face === 'string') face = parseFaceArg(options.face);
@@ -249,7 +393,7 @@ try {
     );
     process.exit(1);
   }
-  await applyFace(face);
+  await applyFace(face, target);
   process.exit(0);
 } catch (error) {
   if (error instanceof InstallationDetectionError) {

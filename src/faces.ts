@@ -157,6 +157,14 @@ export const parseFaceArg = (value: string): FaceId | null => {
 // Face state (`<tweakcc config>/face.json`)
 // =============================================================================
 
+export interface AntigravityFaceState {
+  face: FaceId;
+  previousColorScheme: string | null;
+  previousStatusLine: unknown;
+  previousTitle: unknown;
+  updatedAt: string;
+}
+
 export interface FaceState {
   face: FaceId;
   /** CC's `theme` setting before the face set its own; null = it was unset. */
@@ -177,6 +185,8 @@ export interface FaceState {
   binaryPatched?: boolean;
   /** True while the mod that draws the welcome box is installed. */
   welcomeMod?: boolean;
+  /** Antigravity CLI (`agy`) settings snapshot for apply/restore. */
+  antigravity?: AntigravityFaceState;
   updatedAt: string;
 }
 
@@ -249,7 +259,7 @@ export const spinnerVerbsSetting = (verb: string) => ({
   verbs: [verb],
 });
 
-const sameJson = (a: unknown, b: unknown) =>
+export const sameJson = (a: unknown, b: unknown): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
 
 /**
@@ -290,7 +300,7 @@ export const nextSpinnerSetting = (
   return { settings: next, previousSpinnerVerbs: null };
 };
 
-const readJsonObject = async (
+export const readJsonObject = async (
   file: string
 ): Promise<{ value: Record<string, unknown>; existed: boolean }> => {
   let text: string;

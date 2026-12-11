@@ -1,0 +1,437 @@
+// tweakcc-face: Copilot visual configuration for Antigravity CLI (`agy`).
+//
+// Antigravity CLI is a compiled Go binary (bubbletea/lipgloss) with no embedded
+// JavaScript and no UI-rendering hook API. What it supports officially is:
+//  1. `colorScheme: "terminal"` so the TUI inherits the 16 ANSI colours from
+//     Windows Terminal's `Copilot (tweakcc-face)` scheme.
+//  2. `statusLine` command receiving session JSON on stdin and printing ANSI.
+//  3. `title` command receiving session JSON on stdin and printing plain text.
+//
+// Everything lives in `<agy config>/settings.json` + two `.mjs` scripts, so it
+// survives `agy update` and reverts cleanly on `--face original`.
+
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import which from 'which';
+
+import {
+  AntigravityFaceState,
+  COPILOT_PALETTE,
+  COPILOT_STATUSLINE,
+  copilotSpinnerVerb,
+  FaceState,
+  readJsonObject,
+  sameJson,
+} from './faces';
+import { FaceId, TargetId } from './types';
+
+export const AGY_COLOR_SCHEME = 'terminal';
+export const AGY_STATUSLINE_FILENAME = 'tweakcc-face-statusline.mjs';
+export const AGY_TITLE_FILENAME = 'tweakcc-face-title.mjs';
+
+/** Antigravity CLI config directory: AGY_CONFIG_DIR when set, else ~/.gemini/antigravity-cli. */
+export const getAntigravityConfigDir = (): string =>
+  process.env.AGY_CONFIG_DIR?.trim() ||
+  path.join(os.homedir(), '.gemini', 'antigravity-cli');
+
+/** Parses --target CLI values into a TargetId, or null when unrecognised. */
+export const parseTargetArg = (value: string): TargetId | null => {
+  const v = value.trim().toLowerCase();
+  if (['claude', 'claude-code', 'cc'].includes(v)) return 'claude';
+  if (['antigravity', 'agy'].includes(v)) return 'antigravity';
+  if (['all', 'both', 'ambos', 'todos'].includes(v)) return 'all';
+  return null;
+};
+
+export interface AntigravityCommandConfig {
+  type: 'command';
+  command: string;
+  enabled: boolean;
+}
+
+/** Builds the `statusLine` settings object pointing to the generated ESM script. */
+export const antigravityStatuslineCommand = (
+  agyDir: string
+): AntigravityCommandConfig => ({
+  type: 'command',
+  command: `node "${path.join(agyDir, AGY_STATUSLINE_FILENAME)}"`,
+  enabled: true,
+});
+
+/** Builds the `title` settings object pointing to the generated ESM script. */
+export const antigravityTitleCommand = (
+  agyDir: string
+): AntigravityCommandConfig => ({
+  type: 'command',
+  command: `node "${path.join(agyDir, AGY_TITLE_FILENAME)}"`,
+  enabled: true,
+});
+
+/**
+ * Generates the self-contained Node ESM statusLine script for Antigravity CLI.
+ * Runs cleanly under both `cmd /c` (Windows) and `sh -c` (Unix).
+ */
+export const antigravityStatuslineScript = (): string => {
+  const fallbackPalette = {
+    model: COPILOT_STATUSLINE.model,
+    path: COPILOT_STATUSLINE.path,
+    branch: COPILOT_STATUSLINE.branch,
+    dim: COPILOT_STATUSLINE.dim,
+    purple: COPILOT_PALETTE.lightPurple,
+    yellow: COPILOT_PALETTE.yellow,
+    red: COPILOT_PALETTE.red,
+  };
+  return `// tweakcc-face: Copilot-styled status line for Antigravity CLI (agy).
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const FALLBACK = ${JSON.stringify(fallbackPalette)};
+
+const rgb = (hex, bold = false) => {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex || '');
+  if (!m) return '';
+  const n = parseInt(m[1], 16);
+  const code = '38;2;' + (n >> 16) + ';' + ((n >> 8) & 255) + ';' + (n & 255);
+  return '\\x1b[' + (bold ? '1;' : '') + code + 'm';
+};
+
+const readFaceStatusline = () => {
+  try {
+    const dir = process.env.TWEAKCC_CONFIG_DIR?.trim() || path.join(os.homedir(), '.tweakcc');
+    const parsed = JSON.parse(fs.readFileSync(path.join(dir, 'face.json'), 'utf8'));
+    return parsed?.statusline || null;
+  } catch {
+    return null;
+  }
+};
+
+const resolveGitBranch = (cwd, vcsType) => {
+  if (!cwd || (vcsType && vcsType !== 'git')) return '';
+  try {
+    return execFileSync('git', ['-C', cwd, 'rev-parse', '--abbrev-ref', 'HEAD'], {
+      encoding: 'utf8',
+      timeout: 500,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return '';
+  }
+};
+
+let raw = '';
+process.stdin.setEncoding('utf8');
+process.stdin.on('data', chunk => {
+  raw += chunk;
+});
+process.stdin.on('end', () => {
+  let payload;
+  try {
+    payload = JSON.parse(raw);
+  } catch {
+    return;
+  }
+  if (!payload || typeof payload !== 'object') return;
+
+  const face = readFaceStatusline();
+  const cModel = rgb(face?.model || FALLBACK.model, true);
+  const cPath = rgb(face?.path || FALLBACK.path);
+  const cBranch = rgb(face?.branch || FALLBACK.branch);
+  const cDim = rgb(face?.dim || FALLBACK.dim);
+  const cPurple = rgb(FALLBACK.purple);
+  const cYellow = rgb(FALLBACK.yellow);
+  const cRed = rgb(FALLBACK.red);
+  const reset = '\\x1b[0m';
+
+  const model = payload.model?.display_name || payload.model?.id || 'Antigravity';
+  const rawEffort = payload.model?.effort;
+  const effort = typeof rawEffort === 'string' ? rawEffort.trim() : '';
+  const showEffort = effort && !model.toLowerCase().includes(effort.toLowerCase());
+  const effortStr = showEffort ? \` \${cDim}(\${effort})\${reset}\` : '';
+
+  const cycleMode = typeof payload.cycle_mode === 'string' ? payload.cycle_mode.trim() : '';
+  const modeStr = cycleMode ? \` \${cDim}·\${reset} \${cPurple}\${cycleMode}\${reset}\` : '';
+
+  const cwd = payload.cwd || payload.workspace?.current_dir || '';
+  const cwdStr = cwd ? \`  \${cPath}"\${cwd}"\${reset}\` : '';
+
+  const branch = resolveGitBranch(cwd, payload.vcs?.type);
+  const branchStr = branch ? \` \${cDim}-\${reset} \${cBranch}branch: \${branch}\${reset}\` : '';
+
+  const pct = payload.context_window?.used_percentage;
+  let ctxStr = '';
+  if (typeof pct === 'number' && pct > 0) {
+    const rounded = Math.round(pct);
+    const ctxColor = rounded >= 85 ? cRed : rounded >= 60 ? cYellow : cBranch;
+    ctxStr = \` \${cDim}·\${reset} \${ctxColor}ctx \${rounded}%\${reset}\`;
+  }
+
+  process.stdout.write(
+    \`\${cModel}\${model}\${reset}\${effortStr}\${modeStr}\${cwdStr}\${branchStr}\${ctxStr}\`
+  );
+});
+`;
+};
+
+/**
+ * Generates the self-contained Node ESM terminal title script for Antigravity CLI.
+ * Outputs a single plain-text line (no ANSI codes, per Antigravity's title spec).
+ */
+export const antigravityTitleScript = (spinnerVerb: string): string =>
+  `// tweakcc-face: Copilot-styled terminal title for Antigravity CLI (agy).
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const DEFAULT_VERB = ${JSON.stringify(spinnerVerb)};
+
+const readSpinnerVerb = () => {
+  try {
+    const dir = process.env.TWEAKCC_CONFIG_DIR?.trim() || path.join(os.homedir(), '.tweakcc');
+    const parsed = JSON.parse(fs.readFileSync(path.join(dir, 'face.json'), 'utf8'));
+    return parsed?.spinner || DEFAULT_VERB;
+  } catch {
+    return DEFAULT_VERB;
+  }
+};
+
+let raw = '';
+process.stdin.setEncoding('utf8');
+process.stdin.on('data', chunk => {
+  raw += chunk;
+});
+process.stdin.on('end', () => {
+  let payload;
+  try {
+    payload = JSON.parse(raw);
+  } catch {
+    return;
+  }
+  if (!payload || typeof payload !== 'object') return;
+
+  const cwd = payload.cwd || payload.workspace?.current_dir || '';
+  const folder = cwd ? path.basename(cwd) || cwd : 'antigravity';
+  const model = payload.model?.display_name || payload.model?.id || '';
+  const state = payload.agent_state || 'idle';
+  const verb = readSpinnerVerb();
+
+  let title;
+  if (state === 'working' || state === 'tool_use') {
+    title = \`_ \${verb}… · \${folder}\`;
+  } else if (state === 'reviewing') {
+    title = \`? Aguardando · \${folder}\`;
+  } else if (state === 'error') {
+    title = \`! Erro · \${folder}\`;
+  } else {
+    title = model ? \`❯ \${folder} — \${model}\` : \`❯ \${folder}\`;
+  }
+
+  process.stdout.write(title.replace(/[\\r\\n\\t]+/g, ' ').trim());
+});
+`;
+
+interface KeySpec {
+  key: 'colorScheme' | 'statusLine' | 'title';
+  stateField: keyof Pick<
+    AntigravityFaceState,
+    'previousColorScheme' | 'previousStatusLine' | 'previousTitle'
+  >;
+  targetValue: unknown;
+}
+
+/**
+ * Pure transition of Antigravity's `settings.json` for a face.
+ *
+ * - copilot: remembers previous values of `colorScheme`, `statusLine`, and
+ *   `title` (preserving the first remembered value on re-apply) and writes
+ *   Copilot settings.
+ * - original: puts back remembered values (or deletes keys that were unset),
+ *   only when the current value still matches ours so user edits made later
+ *   are preserved.
+ */
+export const nextAntigravitySettings = (
+  face: FaceId,
+  settings: Record<string, unknown>,
+  agyState: AntigravityFaceState | null | undefined,
+  agyDir: string
+): {
+  settings: Record<string, unknown>;
+  previousColorScheme: string | null;
+  previousStatusLine: unknown;
+  previousTitle: unknown;
+} => {
+  const specs: KeySpec[] = [
+    {
+      key: 'colorScheme',
+      stateField: 'previousColorScheme',
+      targetValue: AGY_COLOR_SCHEME,
+    },
+    {
+      key: 'statusLine',
+      stateField: 'previousStatusLine',
+      targetValue: antigravityStatuslineCommand(agyDir),
+    },
+    {
+      key: 'title',
+      stateField: 'previousTitle',
+      targetValue: antigravityTitleCommand(agyDir),
+    },
+  ];
+
+  const next = { ...settings };
+  const remembered: Record<KeySpec['stateField'], unknown> = {
+    previousColorScheme: null,
+    previousStatusLine: null,
+    previousTitle: null,
+  };
+
+  for (const { key, stateField, targetValue } of specs) {
+    const current = settings[key] ?? null;
+    const isOurs = sameJson(current, targetValue);
+
+    if (face === 'copilot') {
+      const prior = agyState?.[stateField] ?? null;
+      remembered[stateField] = isOurs ? prior : current;
+      next[key] = targetValue;
+    } else if (isOurs) {
+      const prior = agyState?.[stateField] ?? null;
+      if (prior === null) delete next[key];
+      else next[key] = prior;
+    }
+  }
+
+  return {
+    settings: next,
+    previousColorScheme:
+      typeof remembered.previousColorScheme === 'string'
+        ? remembered.previousColorScheme
+        : null,
+    previousStatusLine: remembered.previousStatusLine,
+    previousTitle: remembered.previousTitle,
+  };
+};
+
+/** Checks whether Antigravity CLI is present on this machine. */
+export const isAntigravityInstalled = async (
+  agyDir = getAntigravityConfigDir()
+): Promise<boolean> => {
+  if (process.env.AGY_CONFIG_DIR?.trim()) return true;
+  const dirExists = await fs
+    .stat(agyDir)
+    .then(s => s.isDirectory())
+    .catch(() => false);
+  if (dirExists) return true;
+  const bin = await which('agy', { nothrow: true });
+  return Boolean(bin);
+};
+
+export interface AntigravityChange {
+  settingsFile: string;
+  statuslineFile: string;
+  titleFile: string;
+  colorSchemeBefore: string | null;
+  colorSchemeAfter: string | null;
+  statusLineChanged: boolean;
+  titleChanged: boolean;
+  backupFile: string | null;
+  nextState: AntigravityFaceState;
+}
+
+/**
+ * Applies or reverts the Copilot face on Antigravity CLI's config directory.
+ * Writes/removes the statusLine & title `.mjs` scripts and updates
+ * `settings.json` with a `.tweakcc-face.bak` copy before modifying it.
+ */
+export const applyAntigravityFace = async (
+  face: FaceId,
+  state: FaceState | null,
+  agyDir = getAntigravityConfigDir(),
+  spinnerVerb = copilotSpinnerVerb()
+): Promise<AntigravityChange> => {
+  const settingsFile = path.join(agyDir, 'settings.json');
+  const statuslineFile = path.join(agyDir, AGY_STATUSLINE_FILENAME);
+  const titleFile = path.join(agyDir, AGY_TITLE_FILENAME);
+
+  const { value: settings, existed } = await readJsonObject(settingsFile);
+  const transition = nextAntigravitySettings(
+    face,
+    settings,
+    state?.antigravity,
+    agyDir
+  );
+
+  if (face === 'copilot') {
+    await fs.mkdir(agyDir, { recursive: true });
+    await fs.writeFile(statuslineFile, antigravityStatuslineScript(), 'utf8');
+    await fs.writeFile(titleFile, antigravityTitleScript(spinnerVerb), 'utf8');
+  }
+
+  const colorSchemeBefore =
+    typeof settings.colorScheme === 'string' ? settings.colorScheme : null;
+  const colorSchemeAfter =
+    typeof transition.settings.colorScheme === 'string'
+      ? transition.settings.colorScheme
+      : null;
+  const statusLineChanged = !sameJson(
+    settings.statusLine ?? null,
+    transition.settings.statusLine ?? null
+  );
+  const titleChanged = !sameJson(
+    settings.title ?? null,
+    transition.settings.title ?? null
+  );
+
+  let backupFile: string | null = null;
+  if (
+    colorSchemeBefore !== colorSchemeAfter ||
+    statusLineChanged ||
+    titleChanged
+  ) {
+    if (existed) {
+      backupFile = `${settingsFile}.tweakcc-face.bak`;
+      await fs.copyFile(settingsFile, backupFile);
+    }
+    await fs.mkdir(agyDir, { recursive: true });
+    await fs.writeFile(
+      settingsFile,
+      JSON.stringify(transition.settings, null, 2) + '\n',
+      'utf8'
+    );
+  }
+
+  if (face === 'original') {
+    if (
+      !sameJson(
+        transition.settings.statusLine,
+        antigravityStatuslineCommand(agyDir)
+      )
+    ) {
+      await fs.rm(statuslineFile, { force: true });
+    }
+    if (!sameJson(transition.settings.title, antigravityTitleCommand(agyDir))) {
+      await fs.rm(titleFile, { force: true });
+    }
+  }
+
+  const nextState: AntigravityFaceState = {
+    face,
+    previousColorScheme: transition.previousColorScheme,
+    previousStatusLine: transition.previousStatusLine,
+    previousTitle: transition.previousTitle,
+    updatedAt: new Date().toISOString(),
+  };
+
+  return {
+    settingsFile,
+    statuslineFile,
+    titleFile,
+    colorSchemeBefore,
+    colorSchemeAfter,
+    statusLineChanged,
+    titleChanged,
+    backupFile,
+    nextState,
+  };
+};

@@ -45,23 +45,36 @@ Se quiser também a status line, o color scheme do Windows Terminal e o backup v
 Pode rodar com sessões do Claude Code abertas. O Windows não deixa sobrescrever um executável em uso, mas deixa renomear. Então o `claude.exe` em uso vira `claude.exe.tweakcc-old-*`, que é o mesmo truque do atualizador do próprio Claude Code. As sessões abertas continuam com o visual de antes, e as novas já abrem com o novo. Essas cópias são apagadas na próxima execução.
 
 ```sh
-tweakcc-face                     # pergunta qual visual aplicar
-tweakcc-face --face copilot      # aplica o visual Copilot
-tweakcc-face --face original     # volta o Claude Code original (mesmo que --restore)
+tweakcc-face                                # pergunta qual visual aplicar (Claude Code)
+tweakcc-face --face copilot                 # aplica no Claude Code (padrão)
+tweakcc-face --face copilot --target agy    # aplica no Antigravity CLI (agy)
+tweakcc-face --face copilot --target all    # aplica nos dois (pula o que não estiver instalado)
+tweakcc-face --face original                # volta o Claude Code original (mesmo que --restore)
+tweakcc-face --face original --target agy   # volta o Antigravity CLI original
 ```
 
-Depois é só abrir uma sessão nova do Claude Code.
+Depois é só abrir uma sessão nova.
 
 Rodando direto deste repositório, troque `tweakcc-face` por `node dist/index.mjs` (antes rode `npx -y pnpm@10 install` e `npx -y pnpm@10 build`).
 
-No Windows, `face/face.ps1 -Action Apply` e `face/face.ps1 -Action Revert` fazem a mesma coisa com uma camada extra de segurança: guardam um backup de cada arquivo que vai ser alterado (binário, `settings.json`, status line, theme, fragment do Windows Terminal), conferido por SHA-256. Também instalam a status line e o color scheme.
+No Windows, `face/face.ps1 -Action Apply` e `face/face.ps1 -Action Revert` (com `-Target All`, `Claude` ou `Antigravity`; padrão `All`) fazem a mesma coisa com uma camada extra de segurança: guardam um backup das configurações que vão ser alteradas (`settings.json`, status line, theme, scripts do Antigravity, fragment do Windows Terminal — sem backup de executável), conferido por SHA-256. Também instalam a status line e o color scheme.
+
+### Antigravity CLI (`agy`)
+
+O `agy` é um binário nativo compilado em Go (sem JavaScript embutido nem API de mod de UI), então não dá pra alterar a welcome box, o spinner nem o layout do input. O `tweakcc-face` aplica tudo o que o `agy` suporta oficialmente — de forma reversível e que sobrevive a updates do `agy`:
+
+- **`colorScheme: "terminal"`** no `~/.gemini/antigravity-cli/settings.json`, para herdar as 16 cores ANSI do esquema `Copilot (tweakcc-face)` no Windows Terminal (`face/windows-terminal-copilot.json`).
+- **Status line Copilot** (`tweakcc-face-statusline.mjs`), usando as mesmas cores do `face.json` (modelo, modo de ciclo, pasta, branch git e uso de contexto).
+- **Título da janela** (`tweakcc-face-title.mjs`), refletindo o estado do agente (`_ Trabalhando…`, `? Aguardando`, `! Erro`, `❯ pasta — modelo`).
+
+O `settings.json` original recebe backup em `settings.json.tweakcc-face.bak` e os valores anteriores de `colorScheme`, `statusLine` e `title` voltam no `--face original --target agy`.
 
 Pra trocar o texto do spinner sem mexer no código, coloque a frase em `face/spinner.local.txt` (fica fora do git) ou na variável `TWEAKCC_FACE_SPINNER`.
 
 ## Como funciona
 
 - **Binário:** o tweakcc-face extrai o JavaScript de dentro do Claude Code, aplica os 10 patches visuais e reempacota o binário. Se algum patch falhar, nada é gravado: o Claude Code e o theme ficam do jeito que estavam. O binário novo só substitui o antigo depois de passar num teste com `--version`.
-- **Backup:** na primeira vez, o binário original é salvo em `~/.tweakcc/native-binary.backup` (ou `cli.js.backup` numa instalação via npm). Toda aplicação parte desse backup, nunca de um binário já patcheado. E o backup nunca é sobrescrito por um binário com patch: o patch deixa um marcador (`__tweakcc`) e essa checagem recusa o arquivo.
+- **Backup:** no Claude Code 2.1.339+ (Bun AOT) e no Antigravity CLI, os executáveis não são alterados e nenhum backup de binário é criado. Apenas em versões legadas do Claude Code (≤ 2.1.337) a CLI salva o original em `~/.tweakcc/native-binary.backup` (ou `cli.js.backup` via npm), recusando sobrescrever com um arquivo já patcheado (`__tweakcc`).
 - **Theme:** as cores ficam num theme nativo do Claude Code, não no binário. O theme anterior fica registrado no `~/.tweakcc/face.json` e volta com `--face original`. Se você escolheu outro theme no `/theme` nesse meio-tempo, ele é mantido. Antes de mexer no `settings.json`, é feita uma cópia em `settings.json.tweakcc-face.bak`.
 - **Updates do Claude Code:** cada update troca o binário e leva os patches embora. O theme continua. Veja a próxima seção.
 
@@ -90,6 +103,7 @@ Nas outras máquinas, depois de uma release nova: `npm i -g …/tweakcc-face.tgz
 | `TWEAKCC_CC_INSTALLATION_PATH` | Caminho do `claude.exe` / `cli.js` que vai receber o patch (padrão: detectado) |
 | `TWEAKCC_CONFIG_DIR`           | Pasta dos backups e do `face.json` (padrão: `~/.tweakcc`)                      |
 | `CLAUDE_CONFIG_DIR`            | Pasta de config do Claude Code (padrão: `~/.claude`)                           |
+| `AGY_CONFIG_DIR`               | Pasta de config do Antigravity CLI (padrão: `~/.gemini/antigravity-cli`)       |
 | `TWEAKCC_FACE_SPINNER`         | Texto do spinner                                                               |
 
 Pra testar sem mexer na instalação de verdade, aponte as três primeiras pra uma cópia do binário e pastas temporárias.
