@@ -27,6 +27,11 @@ import { applyPatches, copilotPatches } from './apply';
 import { PatchResult } from './patches/index';
 import { TWEAKCC_VERSION } from './packageMeta';
 import { isAotNativeInstallation } from './nativeInstallationLoader';
+import {
+  installWelcomeMod,
+  removeWelcomeMod,
+  WELCOME_MOD_ID,
+} from './welcomeMod';
 import { FaceId } from './types';
 
 async function chooseFace(): Promise<FaceId> {
@@ -106,8 +111,9 @@ async function applyFace(face: FaceId): Promise<void> {
       chalk.yellow(
         `Claude Code ${ccInstInfo.version} is compiled (Bun AOT): its binary cannot be patched, so it is left as it is.` +
           (face === 'copilot'
-            ? '\nApplied through settings: colours (theme) and spinner text. ' +
-              'Not available on this build: welcome box, input band without border, ' +
+            ? '\nApplied through settings: colours (theme) and spinner text; ' +
+              'the welcome box is hidden by a Claude Code mod. ' +
+              'Not available on this build: the Copilot welcome box, input band without border, ' +
               'blinking cursor, pointer and "bypass permissions" colours.'
             : '')
       )
@@ -160,11 +166,34 @@ async function applyFace(face: FaceId): Promise<void> {
     console.log(`Theme setting unchanged: ${theme.after ?? '(unset)'}`);
   }
 
+  // The welcome box: the patch draws the Copilot one; a compiled build gets
+  // the mod that hides Claude Code's own. Any other case takes the mod away.
+  let welcomeMod = false;
+  const claudeExe = ccInstInfo.nativeInstallationPath;
+  if (claudeExe && face === 'copilot' && aot) {
+    try {
+      await installWelcomeMod(claudeExe);
+      welcomeMod = true;
+      console.log(`Welcome box hidden by the mod ${WELCOME_MOD_ID}.`);
+    } catch (e) {
+      console.log(
+        chalk.yellow(
+          `Welcome box left as it is: ${e instanceof Error ? e.message : String(e)}`
+        )
+      );
+    }
+  } else if (claudeExe) {
+    for (const problem of await removeWelcomeMod(claudeExe)) {
+      console.log(chalk.yellow(`Removing the welcome mod: ${problem}`));
+    }
+  }
+
   await writeFaceState({
     face,
     previousTheme: theme.previousTheme,
     previousSpinnerVerbs: theme.previousSpinnerVerbs,
     binaryPatched,
+    welcomeMod,
     ...(face === 'copilot' && {
       statusline: COPILOT_STATUSLINE,
       spinner: copilotSpinnerVerb(),

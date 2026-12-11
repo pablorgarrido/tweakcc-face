@@ -175,6 +175,8 @@ export interface FaceState {
    * 2.1.339+, has no JavaScript to patch): the binary was left as it was.
    */
   binaryPatched?: boolean;
+  /** True while the mod that hides the welcome box is installed. */
+  welcomeMod?: boolean;
   updatedAt: string;
 }
 
