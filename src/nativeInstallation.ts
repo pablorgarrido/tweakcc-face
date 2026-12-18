@@ -1082,6 +1082,22 @@ function buildVirtualBundle(
   return { data: bundle };
 }
 
+const AOT_RESULT = {
+  data: null,
+  clearBytecode: false,
+  aot: true,
+  error: 'Bun AOT binary: it carries no JavaScript to patch',
+};
+
+/**
+ * True for the section layout of newer Bun AOT builds (seen on Windows in
+ * CC 2.1.348): the single `.bun` section is gone and the app's machine code
+ * sits in `.buncode`, next to `.bunaot` and `.bundata`.
+ */
+export function hasAotSections(sectionNames: string[]): boolean {
+  return !sectionNames.includes('.bun') && sectionNames.includes('.buncode');
+}
+
 export function extractClaudeJsFromNativeInstallation(
   nativeInstallationPath: string,
   version?: string
@@ -1094,6 +1110,10 @@ export function extractClaudeJsFromNativeInstallation(
   try {
     LIEF.logging.disable();
     const binary = LIEF.parse(nativeInstallationPath);
+    if (hasAotSections(binary.sections().map(s => s.name))) {
+      debug('extractClaudeJsFromNativeInstallation: Bun AOT sections, no JS');
+      return AOT_RESULT;
+    }
     const { bunOffsets, bunData, moduleStructSize } = locateBundle(
       binary,
       nativeInstallationPath
@@ -1127,12 +1147,7 @@ export function extractClaudeJsFromNativeInstallation(
     // their bytes, so the entry module is the test.) No JavaScript to patch.
     if (sawClaude && claudeLen === 0) {
       debug('extractClaudeJsFromNativeInstallation: Bun AOT binary, no JS');
-      return {
-        data: null,
-        clearBytecode: false,
-        aot: true,
-        error: 'Bun AOT binary: it carries no JavaScript to patch',
-      };
+      return AOT_RESULT;
     }
     const codeSplit = otherJsLen > claudeLen;
     debug(

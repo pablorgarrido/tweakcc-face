@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   computeBunSectionPlacement,
+  hasAotSections,
   isClaudeModule,
   isPatchableJsModule,
   moduleSentinel,
@@ -36,6 +37,23 @@ describe('isClaudeModule', () => {
     '/other/cli',
   ])('rejects %s as a non-Claude module', moduleName => {
     expect(isClaudeModule(moduleName)).toBe(false);
+  });
+});
+
+describe('hasAotSections', () => {
+  it('recognizes the section layout of CC 2.1.352 (no .bun)', () => {
+    expect(
+      hasAotSections(['.text', '.rdata', '.bunaot', '.bundata', '.buncode'])
+    ).toBe(true);
+  });
+
+  it('leaves binaries with a .bun section to the module graph check', () => {
+    expect(hasAotSections(['.text', '.rdata', '.bun'])).toBe(false);
+    expect(hasAotSections(['.text', '.bun', '.buncode'])).toBe(false);
+  });
+
+  it('does not take an unrelated binary for an AOT build', () => {
+    expect(hasAotSections(['.text', '.rdata', '.rsrc'])).toBe(false);
   });
 });
 
